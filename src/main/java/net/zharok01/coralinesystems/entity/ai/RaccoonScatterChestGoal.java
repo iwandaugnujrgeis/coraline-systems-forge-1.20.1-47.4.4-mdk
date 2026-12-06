@@ -9,9 +9,13 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
@@ -33,6 +37,7 @@ public class RaccoonScatterChestGoal extends MoveToBlockGoal {
     private final EntityRaccoon raccoon;
     private boolean chestOpened;
     private boolean scatterFinished;
+    private boolean coraline$searching;
     private int throwsLeft;
     private int throwDelay;
 
@@ -59,10 +64,22 @@ public class RaccoonScatterChestGoal extends MoveToBlockGoal {
     }
 
     @Override
+    protected boolean findNearestBlock() {
+        this.coraline$searching = true;
+        boolean found = super.findNearestBlock();
+        this.coraline$searching = false;
+        return found;
+    }
+
+    @Override
     protected boolean isValidTarget(LevelReader level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof Container container
-                && !container.isEmpty()
-                && (this.chestOpened || this.raccoon.isLootable(container));
+        if (!(level.getBlockEntity(pos) instanceof Container container) || container.isEmpty()) return false;
+
+        BlockPos above = pos.above();
+        if (level.getBlockState(above).isRedstoneConductor(level, above)) return false;
+
+        if (!this.chestOpened && !this.raccoon.isLootable(container)) return false;
+        return !this.coraline$searching || this.coraline$hasLineOfSight(pos);
     }
 
     @Override
@@ -91,6 +108,11 @@ public class RaccoonScatterChestGoal extends MoveToBlockGoal {
         this.raccoon.getLookControl().setLookAt(Vec3.atCenterOf(this.blockPos));
 
         if (!this.chestOpened) {
+
+            if (!this.coraline$hasLineOfSight(this.blockPos)) {
+                this.scatterFinished = true;
+                return;
+            }
             this.chestOpened = true;
             this.throwsLeft = MIN_THROWS + this.raccoon.getRandom().nextInt(EXTRA_THROWS + 1);
             this.coraline$toggleChest(true);
@@ -103,6 +125,19 @@ public class RaccoonScatterChestGoal extends MoveToBlockGoal {
         if (--this.throwsLeft <= 0) {
             this.scatterFinished = true;
         }
+    }
+
+    private boolean coraline$hasLineOfSight(BlockPos pos) {
+        Level level = this.raccoon.level();
+        Vec3 target = Vec3.atCenterOf(pos.above());
+        BlockHitResult hit = level.clip(new ClipContext(this.raccoon.getEyePosition(), target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.raccoon));
+        if (hit.getType() == HitResult.Type.MISS) return true;
+
+        BlockPos hitPos = hit.getBlockPos();
+
+        return hitPos.equals(pos)
+                || hitPos.equals(pos.above())
+                || (hitPos.distManhattan(pos) == 1 && level.getBlockState(hitPos).is(level.getBlockState(pos).getBlock()));
     }
 
     private void coraline$throwRandomStack() {
