@@ -1,19 +1,16 @@
 package net.zharok01.coralinesystems.client.fog;
 
+import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public class MorningFogManager {
 
-    public static final float MORNING_FOG_END = 0.45F;
+    public static final float MORNING_FOG_END = 0.65F;
     public static final float MORNING_FOG_START = 0.05F;
 
     private static final float LERP_SPEED = 0.008F;
-
-    @SuppressWarnings("removal")
-    public static final ResourceLocation SKYLANDS_DIMENSION = new ResourceLocation("rediscovered", "skylands");
 
     private static float previousIntensity = 0F;
     private static float currentIntensity = 0F;
@@ -23,7 +20,7 @@ public class MorningFogManager {
         ClientLevel level = mc.level;
         if (level == null) return;
 
-        boolean inSkylands = level.dimension().location().equals(SKYLANDS_DIMENSION);
+        boolean inSkylands = level.dimension().equals(RediscoveredDimensions.skylandsKey());
         if (!inSkylands && mc.gameRenderer.getMainCamera().getPosition().y < level.getSeaLevel() - 10) {
             previousIntensity = currentIntensity;
             currentIntensity = Mth.lerp(LERP_SPEED, currentIntensity, 0F);
