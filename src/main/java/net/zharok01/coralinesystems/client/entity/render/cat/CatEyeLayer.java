@@ -10,11 +10,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Cat;
-import net.minecraft.world.level.LightLayer;
 import net.zharok01.coralinesystems.CoralineSystems;
+import net.zharok01.coralinesystems.util.access.CatEyeFadeAccess;
 
 public class CatEyeLayer extends RenderLayer<Cat, CatModel<Cat>> {
 
@@ -58,23 +57,15 @@ public class CatEyeLayer extends RenderLayer<Cat, CatModel<Cat>> {
                        int packedLight, @Nonnull Cat cat,
                        float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks,
                        float netHeadYaw, float headPitch) {
-        // ASSUMPTION: "In the dark" uses Alex's Mobs' local-light threshold and day/night handling.
-        long dayTime = cat.level().getDayTime() % 24000L;
-        boolean night = dayTime >= 13000L && dayTime <= 22000L;
-        BlockPos lightPosition = BlockPos.containing(cat.getX(), cat.getEyeY(), cat.getZ());
-        int blockLight = cat.level().getBrightness(LightLayer.BLOCK, lightPosition);
-        int brightness = night
-                ? blockLight
-                : Math.max(cat.level().getBrightness(LightLayer.SKY, lightPosition), blockLight);
+        float fade = ((CatEyeFadeAccess) cat).coraline$getEyeFade(partialTicks);
+        if (fade <= 0.0F) return;
 
-        if (brightness < 7) {
-            ResourceLocation catTexture = cat.getVariant().texture();
-            ResourceLocation eyeTexture = EYE_TEXTURES.getOrDefault(
-                    catTexture.getPath(), DEFAULT_EYES_TEXTURE);
-            RenderType eyesRenderType = RenderType.eyes(eyeTexture);
-            VertexConsumer vertexConsumer = buffer.getBuffer(eyesRenderType);
-            this.getParentModel().renderToBuffer(poseStack, vertexConsumer, packedLight,
-                    LivingEntityRenderer.getOverlayCoords(cat, 0.0F), 1.0F, 1.0F, 1.0F, 1.0F);
-        }
+        ResourceLocation catTexture = cat.getVariant().texture();
+        ResourceLocation eyeTexture = EYE_TEXTURES.getOrDefault(
+                catTexture.getPath(), DEFAULT_EYES_TEXTURE);
+        RenderType eyesRenderType = RenderType.eyes(eyeTexture);
+        VertexConsumer vertexConsumer = buffer.getBuffer(eyesRenderType);
+        this.getParentModel().renderToBuffer(poseStack, vertexConsumer, packedLight,
+                LivingEntityRenderer.getOverlayCoords(cat, 0.0F), fade, fade, fade, 1.0F);
     }
 }
