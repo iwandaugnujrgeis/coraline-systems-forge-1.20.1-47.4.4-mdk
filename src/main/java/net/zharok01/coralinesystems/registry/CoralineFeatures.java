@@ -39,6 +39,10 @@ public class CoralineFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LABYRINTH =
 
             FEATURES.register("labyrinth", () -> new LabyrinthFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BASALT_TOWER =
+
+            FEATURES.register("basalt_tower", () -> new BasaltTowerFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<RockSaltPatchConfiguration>> ROCK_SALT_PATCH =
 
             FEATURES.register("rock_salt_patch", () -> new RockSaltPatchFeature(RockSaltPatchConfiguration.CODEC));
