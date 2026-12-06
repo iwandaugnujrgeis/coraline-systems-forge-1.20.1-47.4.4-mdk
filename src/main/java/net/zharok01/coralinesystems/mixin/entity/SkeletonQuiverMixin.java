@@ -21,14 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractSkeleton.class)
 public abstract class SkeletonQuiverMixin {
 
-    @Unique
-    private static final float QUIVER_SPAWN_CHANCE = 0.2F;
-
-    @Unique
-    private static final int MIN_QUIVER_ARROW_COUNT = 18;
-
-    @Unique
-    private static final int MAX_QUIVER_ARROW_COUNT = 54;
+    @Unique private static final float QUIVER_SPAWN_CHANCE = 0.2F;
+    @Unique private static final int MIN_QUIVER_ARROW_COUNT = 18;
+    @Unique private static final int MAX_QUIVER_ARROW_COUNT = 54;
 
     @Inject(method = "populateDefaultEquipmentSlots", at = @At("TAIL"))
     private void coraline$equipQuiver(RandomSource random, DifficultyInstance difficulty, CallbackInfo ci) {
@@ -48,7 +43,7 @@ public abstract class SkeletonQuiverMixin {
         contents.set(0, new ItemStack(Items.ARROW, arrowCount));
         QuiverContents.write(quiver, contents);
         skeleton.setItemSlot(EquipmentSlot.CHEST, quiver);
-        skeleton.setDropChance(EquipmentSlot.CHEST, 1.0F);
+        skeleton.setDropChance(EquipmentSlot.CHEST, 0.2F);
     }
 
     @Inject(method = "performRangedAttack", at = @At("HEAD"))

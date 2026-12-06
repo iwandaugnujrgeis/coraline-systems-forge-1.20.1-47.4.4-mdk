@@ -1,5 +1,6 @@
 package net.zharok01.coralinesystems.client.weather;
 
+import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,7 +14,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.zharok01.coralinesystems.CoralineSystems;
-import net.zharok01.coralinesystems.client.fog.MorningFogManager;
 
 @Mod.EventBusSubscriber(modid = CoralineSystems.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class FogWeatherClientState {
@@ -49,7 +49,7 @@ public class FogWeatherClientState {
             return;
         }
 
-        boolean inSkylands = level.dimension().location().equals(MorningFogManager.SKYLANDS_DIMENSION);
+        boolean inSkylands = level.dimension().equals(RediscoveredDimensions.skylandsKey());
         boolean outdoors = inSkylands || (level.dimensionType().hasSkyLight() && minecraft.gameRenderer.getMainCamera().getPosition().y >= level.getSeaLevel() - 10);
         float target = active && outdoors ? 1.0F : 0.0F;
 

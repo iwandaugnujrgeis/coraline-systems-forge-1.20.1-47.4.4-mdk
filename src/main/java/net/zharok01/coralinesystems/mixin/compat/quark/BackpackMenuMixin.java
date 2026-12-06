@@ -11,7 +11,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.zharok01.coralinesystems.util.compat.quark.BackpackDurability;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.violetmoon.quark.addons.oddities.inventory.BackpackMenu;
 
-@Pseudo
 @Mixin(value = BackpackMenu.class, remap = false)
 public abstract class BackpackMenuMixin extends InventoryMenu {
     @Unique
@@ -36,7 +34,7 @@ public abstract class BackpackMenuMixin extends InventoryMenu {
         super(inventory, active, owner);
     }
 
-    @Inject(method = "m_150399_", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "m_150399_", at = @At("HEAD"), remap = false)
     private void coraline$snapshotBackpackSlots(int slotId, int button, ClickType clickType, Player player, CallbackInfo callback) {
         if (player instanceof ServerPlayer serverPlayer) {
             ItemStack backpack = serverPlayer.getItemBySlot(EquipmentSlot.CHEST);
@@ -50,7 +48,7 @@ public abstract class BackpackMenuMixin extends InventoryMenu {
         this.coraline$filledSlotsBeforeClick = null;
     }
 
-    @Inject(method = "m_150399_", at = @At("TAIL"), remap = false, require = 0)
+    @Inject(method = "m_150399_", at = @At("TAIL"), remap = false)
     private void coraline$chargeChangedBackpackSlots(int slotId, int button, ClickType clickType, Player player, CallbackInfo callback) {
         if (player instanceof ServerPlayer serverPlayer && !this.coraline$backpackBeforeClick.isEmpty() && this.coraline$filledSlotsBeforeClick != null) {
             BackpackDurability.coraline$chargeSlotChanges(serverPlayer, this.coraline$backpackBeforeClick, this.coraline$filledSlotsBeforeClick);
@@ -59,7 +57,7 @@ public abstract class BackpackMenuMixin extends InventoryMenu {
         this.coraline$filledSlotsBeforeClick = null;
     }
 
-    @Inject(method = "m_7648_", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    @Inject(method = "m_7648_", at = @At("HEAD"), cancellable = true, remap = false)
     private void coraline$hotbarToBackpackFirst(Player player, int index, CallbackInfoReturnable<ItemStack> callback) {
         if (index < USE_ROW_SLOT_START || index >= USE_ROW_SLOT_END) {
             return;

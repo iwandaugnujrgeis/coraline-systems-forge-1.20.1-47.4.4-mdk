@@ -1,5 +1,6 @@
 package net.zharok01.coralinesystems.mixin.worldgen;
 
+import mod.bluestaggo.modernerbeta.level.chunk.provider.ChunkProviderInfdev227;
 import mod.bluestaggo.modernerbeta.util.noise.PerlinOctaveNoise;
 import net.zharok01.coralinesystems.mixin.accessor.ChunkProviderInfdev227Accessor;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(targets = "mod.bluestaggo.modernerbeta.level.chunk.provider.ChunkProviderInfdev227", remap = false)
+@Mixin(value = ChunkProviderInfdev227.class, remap = false)
 public class ChunkProviderInfdev227Mixin {
 
     @Unique private static final float AMPLITUDE_DIVISOR = 768.0F;
@@ -21,7 +22,7 @@ public class ChunkProviderInfdev227Mixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private void sampleHeightmap(int x, int z, CallbackInfoReturnable<Integer> cir) {
+    private void coraline$sampleHeightmap(int x, int z, CallbackInfoReturnable<Integer> cir) {
         ChunkProviderInfdev227Accessor self = (ChunkProviderInfdev227Accessor) (Object) this;
 
         PerlinOctaveNoise noiseA = self.getOctaveNoiseA();

@@ -3,6 +3,7 @@ package net.zharok01.coralinesystems.mixin.client.gui.screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.isxander.controlify.api.vmousesnapping.SnapPoint;
 import dev.isxander.controlify.controller.ControllerEntity;
+import dev.isxander.controlify.virtualmouse.VirtualMouseHandler;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -19,15 +20,13 @@ import net.zharok01.coralinesystems.client.gui.recipe_book.RecipeControllerAcces
 import org.joml.Vector2d;
 import org.joml.Vector2dc;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Pseudo
-@Mixin(targets = "dev.isxander.controlify.virtualmouse.VirtualMouseHandler", remap = false)
+@Mixin(value = VirtualMouseHandler.class, remap = false)
 public abstract class VirtualMouseHandlerMixin {
 
     @Shadow

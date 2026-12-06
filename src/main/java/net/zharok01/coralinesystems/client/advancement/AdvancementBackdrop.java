@@ -2,7 +2,6 @@ package net.zharok01.coralinesystems.client.advancement;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,9 +36,7 @@ public final class AdvancementBackdrop {
         ORES.add(new Ore(block("coraline_systems", "suspicious_block"), 2, 0.5F));
         ORES.add(new Ore(block("minecraft", "diamond_ore"), 10, 0.8F));
         ORES.add(new Ore(block("minecraft", "redstone_ore"), 6, 0.6F));
-        if (ModList.get().isLoaded("rediscovered")) {
-            ORES.add(new Ore(block("rediscovered", "ruby_ore"), 2, 0.0F));
-        }
+        ORES.add(new Ore(block("rediscovered", "ruby_ore"), 2, 0.0F));
         ORES.add(new Ore(block("minecraft", "lapis_ore"), 4, 0.5F));
         ORES.add(new Ore(block("minecraft", "gold_ore"), 8, 0.4F));
         ORES.add(new Ore(block("minecraft", "iron_ore"), 12, 0.2F));
@@ -48,9 +45,7 @@ public final class AdvancementBackdrop {
         BLOBS.add(new Blob(block("minecraft", "andesite"), 25));
         BLOBS.add(new Blob(block("minecraft", "tuff"), 20));
         BLOBS.add(new Blob(block("minecraft", "granite"), 14));
-        if (ModList.get().isLoaded("quark")) {
-            BLOBS.add(new Blob(block("quark", "limestone"), 13));
-        }
+        BLOBS.add(new Blob(block("quark", "limestone"), 13));
         BLOB_TOTAL_WEIGHT = BLOBS.stream().mapToInt(Blob::weight).sum();
     }
 

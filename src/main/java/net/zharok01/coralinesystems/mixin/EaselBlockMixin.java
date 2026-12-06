@@ -1,5 +1,6 @@
 package net.zharok01.coralinesystems.mixin;
 
+import com.dolthhaven.easeldoesit.common.block.EaselBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(targets = "com.dolthhaven.easeldoesit.common.block.EaselBlock", remap = false)
+@Mixin(value = EaselBlock.class, remap = false)
 public class EaselBlockMixin {
 
     @Inject(

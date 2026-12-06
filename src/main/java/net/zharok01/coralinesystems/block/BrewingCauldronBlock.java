@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraftforge.fml.ModList;
 import net.mehvahdjukaar.amendments.common.block.CommonCauldronCode;
 import net.zharok01.coralinesystems.client.BrewingCauldronClientHooks;
 import net.zharok01.coralinesystems.registry.CoralinePacketHandler;
@@ -43,8 +42,6 @@ public class BrewingCauldronBlock extends AbstractCauldronBlock implements Entit
     public static final IntegerProperty STRENGTH = IntegerProperty.create("strength", MIN_SOLID_LEVEL, MAX_SOLID_LEVEL);
 
     private static final int WINE_SPOIL_LIGHT = 13;
-
-    private static final String AMENDMENTS_MOD_ID = "amendments";
 
     private static final long WINE_TARGET_PROGRESS = 24_000L;
     private static final long KOMBUCHA_TARGET_PROGRESS = WINE_TARGET_PROGRESS / 2;
@@ -119,9 +116,7 @@ public class BrewingCauldronBlock extends AbstractCauldronBlock implements Entit
     public void fallOn(@NotNull Level level, @NotNull BlockState state, @NotNull BlockPos pos, @NotNull Entity entity, float fallDistance) {
         if (isEntityInsideContent(state, pos, entity)) {
             if (level instanceof ServerLevel serverLevel) {
-                if (ModList.get().isLoaded(AMENDMENTS_MOD_ID)) {
-                    CommonCauldronCode.onEntityFallOnContent(level, state, entity, getContentHeight(state));
-                }
+                CommonCauldronCode.onEntityFallOnContent(level, state, entity, getContentHeight(state));
                 CoralinePacketHandler.broadcastCauldronSplash(pos, BrewingCauldronColors.getSplashColor(state), serverLevel);
             }
             super.fallOn(level, state, pos, entity, 0.0F);

@@ -3,14 +3,12 @@ package net.zharok01.coralinesystems.client;
 import einstein.subtle_effects.init.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.ModList;
 import net.zharok01.coralinesystems.block.BrewState;
 import net.zharok01.coralinesystems.block.BrewingCauldronBlockEntity;
 import net.zharok01.coralinesystems.block.BrewingCauldronColors;
@@ -21,13 +19,11 @@ import net.zharok01.coralinesystems.registry.CoralineSounds;
 @OnlyIn(Dist.CLIENT)
 public final class BrewingCauldronClientHooks {
 
-    private static final String SUBTLE_EFFECTS_MOD_ID = "subtle_effects";
-
     private BrewingCauldronClientHooks() {
     }
 
     private static ParticleOptions coraline$sporeParticle() {
-        return ModList.get().isLoaded(SUBTLE_EFFECTS_MOD_ID) ? ModParticles.MUSHROOM_SPORE.get() : ParticleTypes.MYCELIUM;
+        return ModParticles.MUSHROOM_SPORE.get();
     }
 
     public static void coraline$animate(BrewingCauldronBlockEntity be, BlockState state, Level level, BlockPos pos, RandomSource random, double surfaceY) {

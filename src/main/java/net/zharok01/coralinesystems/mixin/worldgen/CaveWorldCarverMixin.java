@@ -49,28 +49,22 @@ public abstract class CaveWorldCarverMixin {
             CarvingMask carvingMask, WorldCarver.CarveSkipChecker skipChecker
     );
 
-    @Unique private static final double CREATE_ROOM_BASE_RADIUS = 1.5;
-    @Unique private static final double ENTRANCE_STEP_LENGTH = 1.5;
-    @Unique private static final double SINKHOLE_COLLAR_RADIUS = 4.5;
-    @Unique private static final double SINKHOLE_WOBBLE = 1.2;
     @Unique private static final double SURFACE_DENSITY_THRESHOLD = 0.390625;
     @Unique private static final double TERRACE_CEILING_HEIGHT = 2.6;
     @Unique private static final double TERRACE_FLOOR_CUT = 0.4;
-    @Unique private static final double TERRACE_STEP_LENGTH = 1.0;
     @Unique private static final float DEEP_THICKNESS_BOOST = 1.4f;
+    @Unique private static final int CAVE_BOUND = 16;
+    @Unique private static final int CHUNK_SIZE = 16;
     @Unique private static final int BIOME_SAMPLE_Y = 64;
     @Unique private static final int CAVE_MOUTH_CHANCE = 32;
     @Unique private static final int CAVE_RANGE = 4;
     @Unique private static final int DEEP_CAVE_Y_THRESHOLD = 0;
     @Unique private static final int ENTRANCE_HANDOFF_MARGIN = 6;
     @Unique private static final int ENTRANCE_HANDOFF_MIN_Y = 24;
-    @Unique private static final int ENTRANCE_HANDOFF_Y_SPREAD = 16;
     @Unique private static final int ENTRANCE_MAX_STEPS = 60;
-    @Unique private static final int ENTRANCE_START_Y_SPREAD = 28;
     @Unique private static final int EXTRA_BRANCH_CHANCE = 8;
     @Unique private static final int RIFT_CHAMBER_CHANCE = 16;
     @Unique private static final int SINKHOLE_BOTTOM_MIN_Y = 28;
-    @Unique private static final int SINKHOLE_BOTTOM_Y_SPREAD = 18;
     @Unique private static final int SINKHOLE_CHANCE = 20;
     @Unique private static final int SINKHOLE_COLLAR_BOTTOM_Y = 60;
     @Unique private static final int SINKHOLE_COLLAR_TOP_Y = 85;
@@ -81,22 +75,15 @@ public abstract class CaveWorldCarverMixin {
     @Unique private static final int SURFACE_SCAN_TOP_Y = 140;
     @Unique private static final int SURFACE_Y_THRESHOLD = 52;
     @Unique private static final int TERRACE_CHANCE = 4;
-    @Unique private static final int TERRACE_LANDING_MIN_STEPS = 2;
-    @Unique private static final int TERRACE_LANDING_STEPS_SPREAD = 2;
-    @Unique private static final double TRENCH_MIN_HALF_WIDTH = 1.9;
-    @Unique private static final double TRENCH_HALF_WIDTH_SPREAD = 0.7;
     @Unique private static final int TRENCH_OPEN_CLEARANCE = 3;
     @Unique private static final int TRENCH_COVER_DEPTH = 5;
     @Unique private static final int TRENCH_COVERED_STEPS = 10;
     @Unique private static final int TRENCH_MAX_STEPS = 40;
-    @Unique private static final int SURFACE_RESCAN_MARGIN = 12;
     @Unique private static final int TERRACE_MIN_SURFACE_Y = 64;
-    @Unique private static final int TERRACE_MOUTH_DEPTH = 1;
-    @Unique private static final int TERRACE_SPAGHETTI_MIN = 2;
-    @Unique private static final int TERRACE_SPAGHETTI_SPREAD = 3;
+    @Unique private static final int ROOM_CREATION_CHANCE = 4;
     @Inject(method = "getCaveBound", at = @At("HEAD"), cancellable = true)
     private void coraline$widenCaveBound(CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(16);
+        cir.setReturnValue(CAVE_BOUND);
     }
     @Inject(
             method = "carve(Lnet/minecraft/world/level/levelgen/carver/CarvingContext;" +
@@ -126,9 +113,9 @@ public abstract class CaveWorldCarverMixin {
         int rangeCoord = coraline$rangeCoord();
         int clusterCount = random.nextInt(random.nextInt(random.nextInt(this.getCaveBound()) + 1) + 1);
         for (int k = 0; k < clusterCount; k++) {
-            double x = chunkPos.getBlockX(random.nextInt(16));
+            double x = chunkPos.getBlockX(random.nextInt(CHUNK_SIZE));
             double y = config.y.sample(random, context);
-            double z = chunkPos.getBlockZ(random.nextInt(16));
+            double z = chunkPos.getBlockZ(random.nextInt(CHUNK_SIZE));
             double hRadiusMultiplier = config.horizontalRadiusMultiplier.sample(random);
             double vRadiusMultiplier = config.verticalRadiusMultiplier.sample(random);
             double floorLevel = ((CaveCarverConfigurationAccessor) config).coraline$getFloorLevel().sample(random);
@@ -140,15 +127,15 @@ public abstract class CaveWorldCarverMixin {
             }
             WorldCarver.CarveSkipChecker skipChecker = (ctx, ex, fy, gz, ix) -> coraline$shouldSkip(ex, fy, gz, floorLevel);
             int tunnelCount = 1;
-            if (random.nextInt(4) == 0) {
+            if (random.nextInt(ROOM_CREATION_CHANCE) == 0) {
                 double yScaleForRoom = config.yScale.sample(random);
-                float roomRadius = 1.0f + random.nextFloat() * 6.0f;
+                float roomRadius = 1.0F + random.nextFloat() * 6.0F;
                 this.createRoom(context, config, chunk, biomeAccessor, aquifer, x, y, z, roomRadius, yScaleForRoom, carvingMask, skipChecker);
                 tunnelCount += random.nextInt(4);
             }
             for (int p = 0; p < tunnelCount; p++) {
                 float yaw = random.nextFloat() * ((float) Math.PI * 2f);
-                float pitch = (random.nextFloat() - 0.5f) / 4.0f;
+                float pitch = (random.nextFloat() - 0.5F) / 4.0F;
                 float thickness = this.getThickness(random);
                 int branches = rangeCoord - random.nextInt(rangeCoord / 4);
                 long seed = random.nextLong();
@@ -214,7 +201,7 @@ public abstract class CaveWorldCarverMixin {
             double x, double y, double z, double horizontalRadius, double verticalRadius
     ) {
         this.createRoom(context, config, chunk, biomeAccessor, aquifer, x, y, z,
-                (float) (horizontalRadius - CREATE_ROOM_BASE_RADIUS), verticalRadius / horizontalRadius,
+                (float) (horizontalRadius - 1.5), verticalRadius / horizontalRadius,
                 carvingMask, coraline$roundSkipChecker());
     }
 
@@ -227,7 +214,7 @@ public abstract class CaveWorldCarverMixin {
     ) {
         double centerY = floorY + verticalRadius * TERRACE_FLOOR_CUT;
         this.createRoom(context, config, chunk, biomeAccessor, aquifer, x, centerY, z,
-                (float) (horizontalRadius - CREATE_ROOM_BASE_RADIUS), verticalRadius / horizontalRadius,
+                (float) (horizontalRadius - 1.5), verticalRadius / horizontalRadius,
                 carvingMask, coraline$flatFloorSkipChecker());
     }
 
@@ -277,23 +264,24 @@ public abstract class CaveWorldCarverMixin {
             Aquifer aquifer, CarvingMask carvingMask, RandomSource rng,
             double x, double z
     ) {
-        double y = SURFACE_Y_THRESHOLD + rng.nextInt(ENTRANCE_START_Y_SPREAD);
+        double y = SURFACE_Y_THRESHOLD + rng.nextInt(28);
         float yaw = rng.nextFloat() * ((float) Math.PI * 2f);
         float pitch = -(0.4f + rng.nextFloat() * 0.3f);
         double radius = 1.1 + rng.nextDouble() * 0.5;
-        int handoffY = ENTRANCE_HANDOFF_MIN_Y + rng.nextInt(ENTRANCE_HANDOFF_Y_SPREAD);
+        int handoffY = ENTRANCE_HANDOFF_MIN_Y + rng.nextInt(16);
         for (int step = 0; step < ENTRANCE_MAX_STEPS && y > handoffY; step++) {
             coraline$carveBlob(context, config, chunk, biomeAccessor, aquifer, carvingMask, x, y, z, radius, radius * 0.9);
             yaw += (rng.nextFloat() - 0.5f) * 0.5f;
             pitch += (rng.nextFloat() - 0.5f) * 0.08f;
-            double horizontalStep = Math.cos(pitch) * ENTRANCE_STEP_LENGTH;
+            double horizontalStep = Math.cos(pitch) * 1.5;
             x += Math.cos(yaw) * horizontalStep;
             z += Math.sin(yaw) * horizontalStep;
-            y += Math.sin(pitch) * ENTRANCE_STEP_LENGTH;
+            y += Math.sin(pitch) * 1.5;
         }
         if (y < SURFACE_Y_THRESHOLD - ENTRANCE_HANDOFF_MARGIN) {
             coraline$carveBlob(context, config, chunk, biomeAccessor, aquifer, carvingMask,
-                    x, y, z, 2.5 + rng.nextDouble(), 2.0 + rng.nextDouble() * 0.5);
+                    x, y, z,
+                    2.5 + rng.nextDouble(), 2.0 + rng.nextDouble() * 0.5);
             coraline$carveSprawlingTunnel(context, config, chunk, biomeAccessor, aquifer, carvingMask, rng, x, y, z);
         }
     }
@@ -306,22 +294,22 @@ public abstract class CaveWorldCarverMixin {
             RandomSource rng
     ) {
         if (rng.nextInt(TERRACE_CHANCE) != 0) return;
-        double x = chunkPos.getBlockX(rng.nextInt(16));
-        double z = chunkPos.getBlockZ(rng.nextInt(16));
+        double x = chunkPos.getBlockX(rng.nextInt(CHUNK_SIZE));
+        double z = chunkPos.getBlockZ(rng.nextInt(CHUNK_SIZE));
         if (!coraline$isOpenLandBiome(biomeAccessor, x, z)) return;
         int surfaceY = coraline$estimateSurfaceY(context, x, z, SURFACE_SCAN_TOP_Y);
         if (surfaceY < TERRACE_MIN_SURFACE_Y) return;
-        double startFloorY = surfaceY - TERRACE_MOUTH_DEPTH;
-        double halfWidth = TRENCH_MIN_HALF_WIDTH + rng.nextDouble() * TRENCH_HALF_WIDTH_SPREAD;
+        double startFloorY = surfaceY - 1;
+        double halfWidth = 1.9 + rng.nextDouble() * 0.7;
         float yaw = rng.nextFloat() * ((float) Math.PI * 2f);
-        int landingLength = TERRACE_LANDING_MIN_STEPS + rng.nextInt(TERRACE_LANDING_STEPS_SPREAD);
+        int landingLength = 2 + rng.nextInt(2);
         double floorY = startFloorY;
         boolean covered = false;
         int coveredSteps = 0;
         for (int step = 0; step < TRENCH_MAX_STEPS && coveredSteps < TRENCH_COVERED_STEPS; step++) {
             floorY = startFloorY - (step / landingLength);
             if (!covered && step > 0) {
-                surfaceY = coraline$estimateSurfaceY(context, x, z, surfaceY + SURFACE_RESCAN_MARGIN);
+                surfaceY = coraline$estimateSurfaceY(context, x, z, surfaceY + 12);
             }
             covered = covered || floorY <= surfaceY - TRENCH_COVER_DEPTH;
             if (covered) {
@@ -329,17 +317,18 @@ public abstract class CaveWorldCarverMixin {
                         x, floorY, z, halfWidth, TERRACE_CEILING_HEIGHT);
                 coveredSteps++;
             } else {
-                double verticalRadius = (surfaceY + TRENCH_OPEN_CLEARANCE - floorY) / (1.0 + TERRACE_FLOOR_CUT);
+                double verticalRadius = (surfaceY + TRENCH_OPEN_CLEARANCE - floorY)
+                        / (1.0 + TERRACE_FLOOR_CUT);
                 double centerY = floorY + verticalRadius * TERRACE_FLOOR_CUT;
                 this.createRoom(context, config, chunk, biomeAccessor, aquifer, x, centerY, z,
-                        (float) (halfWidth - CREATE_ROOM_BASE_RADIUS), verticalRadius / halfWidth,
+                        (float) (halfWidth - 1.5), verticalRadius / halfWidth,
                         carvingMask, coraline$trenchSkipChecker());
             }
             yaw += (rng.nextFloat() - 0.5f) * 0.15f;
-            x += Math.cos(yaw) * TERRACE_STEP_LENGTH;
-            z += Math.sin(yaw) * TERRACE_STEP_LENGTH;
+            x += Math.cos(yaw);
+            z += Math.sin(yaw);
         }
-        int spaghettiCount = TERRACE_SPAGHETTI_MIN + rng.nextInt(TERRACE_SPAGHETTI_SPREAD);
+        int spaghettiCount = 2 + rng.nextInt(3);
         for (int i = 0; i < spaghettiCount; i++) {
             coraline$carveSpaghettiTunnel(context, config, chunk, biomeAccessor, aquifer, carvingMask, rng,
                     x, floorY + 1.0, z);
@@ -358,14 +347,14 @@ public abstract class CaveWorldCarverMixin {
         double z = chunkPos.getBlockZ(rng.nextInt(16));
         if (!coraline$isOpenLandBiome(biomeAccessor, x, z)) return;
         double shaftRadius = 2.0 + rng.nextDouble() * 0.8;
-        double bottomY = SINKHOLE_BOTTOM_MIN_Y + rng.nextInt(SINKHOLE_BOTTOM_Y_SPREAD);
+        double bottomY = SINKHOLE_BOTTOM_MIN_Y + rng.nextInt(18);
         double y = SINKHOLE_TOP_Y;
         while (y > bottomY) {
             double collar = Mth.clamp((y - SINKHOLE_COLLAR_BOTTOM_Y) / (SINKHOLE_COLLAR_TOP_Y - SINKHOLE_COLLAR_BOTTOM_Y), 0.0, 1.0);
-            double radius = Mth.lerp(collar, shaftRadius, SINKHOLE_COLLAR_RADIUS) * (0.85 + rng.nextDouble() * 0.3);
+            double radius = Mth.lerp(collar, shaftRadius, 4.5) * (0.85 + rng.nextDouble() * 0.3);
             coraline$carveBlob(context, config, chunk, biomeAccessor, aquifer, carvingMask, x, y, z, radius, radius);
-            x += (rng.nextDouble() - 0.5) * SINKHOLE_WOBBLE;
-            z += (rng.nextDouble() - 0.5) * SINKHOLE_WOBBLE;
+            x += (rng.nextDouble() - 0.5) * 1.2;
+            z += (rng.nextDouble() - 0.5) * 1.2;
             y -= radius * 0.7;
         }
         coraline$carveBlob(context, config, chunk, biomeAccessor, aquifer, carvingMask,
@@ -402,7 +391,9 @@ public abstract class CaveWorldCarverMixin {
             double hRadius, vRadius;
             float pitch, thickness;
             if (rng.nextInt(2) == 0) {
-                if (y > 45.0) y = 45.0 - rng.nextInt(20);
+                if (y > 45.0) {
+                    y = 45.0 - rng.nextInt(20);
+                }
                 hRadius = config.horizontalRadiusMultiplier.sample(rng);
                 vRadius = config.verticalRadiusMultiplier.sample(rng);
                 float sign = rng.nextBoolean() ? 1f : -1f;

@@ -36,7 +36,6 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
-@Pseudo
 @Mixin(value = AnimalSpawnHelper.class, remap = false)
 public abstract class AnimalSpawnHelperMixin {
 
@@ -125,7 +124,7 @@ public abstract class AnimalSpawnHelperMixin {
         }
     }
 
-    @Redirect(method = "tickChunk", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;toArray(Ljava/util/function/IntFunction;)[Ljava/lang/Object;"), require = 0)
+    @Redirect(method = "tickChunk", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;toArray(Ljava/util/function/IntFunction;)[Ljava/lang/Object;"))
     private static Object[] coraline$useCachedSpawnArray(Stream<?> stream, IntFunction<Object[]> generator) {
         return coraline$spawnArray;
     }
@@ -138,8 +137,7 @@ public abstract class AnimalSpawnHelperMixin {
                     target = "Lnet/minecraft/world/level/NaturalSpawner;isSpawnPositionOk(Lnet/minecraft/world/entity/SpawnPlacements$Type;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z",
                     remap = true
             ),
-            remap = false,
-            require = 0
+            remap = false
     )
     private static boolean coraline$checkJitteredPosition(
             SpawnPlacements.Type placementType, LevelReader level, BlockPos origin, EntityType<?> entityType,

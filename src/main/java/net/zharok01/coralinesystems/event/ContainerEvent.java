@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.zharok01.coralinesystems.CoralineSystems;
 import net.zharok01.coralinesystems.block.ContainerBlockEntity;
@@ -39,7 +38,7 @@ public class ContainerEvent {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (player.getItemBySlot(EquipmentSlot.LEGS).is(CoralineItems.COBALT_PANTS.get())) {
                 WORE_COBALT_PANTS.add(player.getUUID());
-            } else if (ModList.get().isLoaded(BackpackCompat.QUARK_ODDITIES_MOD_ID)) {
+            } else {
                 BackpackDurability.coraline$forgetBrokenBackpackDrops(player);
             }
         }
@@ -50,15 +49,12 @@ public class ContainerEvent {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.isCanceled()) {
             WORE_COBALT_PANTS.remove(player.getUUID());
-            if (ModList.get().isLoaded(BackpackCompat.QUARK_ODDITIES_MOD_ID)) {
-                BackpackDurability.coraline$forgetBrokenBackpackDrops(player);
-            }
+            BackpackDurability.coraline$forgetBrokenBackpackDrops(player);
             return;
         }
         if (!WORE_COBALT_PANTS.contains(player.getUUID())) return;
         WORE_COBALT_PANTS.remove(player.getUUID());
-        boolean hasBrokenBackpackDrops = ModList.get().isLoaded(BackpackCompat.QUARK_ODDITIES_MOD_ID)
-                && BackpackDurability.coraline$hasBrokenBackpackDrops(player);
+        boolean hasBrokenBackpackDrops = BackpackDurability.coraline$hasBrokenBackpackDrops(player);
         if (event.getDrops().isEmpty() && !hasBrokenBackpackDrops) return;
 
         Level level = player.level();
@@ -91,9 +87,7 @@ public class ContainerEvent {
             event.getDrops().remove(pantsDrop);
         }
 
-        List<ItemStack> backpackContents = ModList.get().isLoaded(BackpackCompat.QUARK_ODDITIES_MOD_ID)
-                ? BackpackCompat.coraline$emptyBackpacks(event.getDrops())
-                : List.of();
+        List<ItemStack> backpackContents = BackpackCompat.coraline$emptyBackpacks(event.getDrops());
         List<ItemStack> brokenBackpackContents = hasBrokenBackpackDrops
                 ? BackpackDurability.coraline$collectBrokenBackpackDrops(player)
                 : List.of();

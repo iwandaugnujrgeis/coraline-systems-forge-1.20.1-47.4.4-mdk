@@ -11,8 +11,6 @@ import java.util.List;
 
 public final class BackpackCompat {
 
-    public static final String QUARK_ODDITIES_MOD_ID = "quarkoddities";
-
     private BackpackCompat() {
     }
 

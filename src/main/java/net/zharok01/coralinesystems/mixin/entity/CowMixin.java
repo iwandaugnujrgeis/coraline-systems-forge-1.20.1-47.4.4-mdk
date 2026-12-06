@@ -30,20 +30,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Cow.class)
 public abstract class CowMixin extends Animal implements CowMilkDuck, CowEatAnimationDuck {
-    @Unique
-    private static final EntityDataAccessor<Boolean> CORALINE$DATA_MILKED =
 
-            SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.BOOLEAN);
-    @Unique
-    private static final EntityDataAccessor<Integer> coraline$DATA_SMALL_MILKINGS =
-
-            SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.INT);
-    @Unique
-    private static final EntityDataAccessor<Boolean> coraline$DATA_STEW_MILKED =
-
-            SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.BOOLEAN);
-    @Unique
-    private static final int coraline$MAX_SMALL_MILKINGS_PER_GRAZE = 3;
+    @Unique private static final EntityDataAccessor<Boolean> DATA_MILKED = SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.BOOLEAN);
+    @Unique private static final EntityDataAccessor<Integer> DATA_SMALL_MILKINGS = SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.INT);
+    @Unique private static final EntityDataAccessor<Boolean> DATA_STEW_MILKED = SynchedEntityData.defineId(CowMixin.class, EntityDataSerializers.BOOLEAN);
+    @Unique private static final int MAX_SMALL_MILKINGS_PER_GRAZE = 3;
 
     protected CowMixin(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
@@ -52,37 +43,37 @@ public abstract class CowMixin extends Animal implements CowMilkDuck, CowEatAnim
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(CORALINE$DATA_MILKED, false);
-        this.entityData.define(coraline$DATA_SMALL_MILKINGS, 0);
-        this.entityData.define(coraline$DATA_STEW_MILKED, false);
+        this.entityData.define(DATA_MILKED, false);
+        this.entityData.define(DATA_SMALL_MILKINGS, 0);
+        this.entityData.define(DATA_STEW_MILKED, false);
     }
 
     @Override
-    public boolean coraline$isMilked() { return this.entityData.get(CORALINE$DATA_MILKED); }
+    public boolean coraline$isMilked() { return this.entityData.get(DATA_MILKED); }
 
     @Override
-    public void coraline$setMilked(boolean milked) { this.entityData.set(CORALINE$DATA_MILKED, milked); }
+    public void coraline$setMilked(boolean milked) { this.entityData.set(DATA_MILKED, milked); }
 
     @Override
     public boolean coraline$canReceiveSmallServing() {
         return !this.coraline$isMilked()
-                && this.entityData.get(coraline$DATA_SMALL_MILKINGS) < coraline$MAX_SMALL_MILKINGS_PER_GRAZE;
+                && this.entityData.get(DATA_SMALL_MILKINGS) < MAX_SMALL_MILKINGS_PER_GRAZE;
     }
 
     @Override
     public void coraline$recordSmallServing() {
-        int milkings = this.entityData.get(coraline$DATA_SMALL_MILKINGS);
-        this.entityData.set(coraline$DATA_SMALL_MILKINGS, Math.min(milkings + 1, coraline$MAX_SMALL_MILKINGS_PER_GRAZE));
+        int milkings = this.entityData.get(DATA_SMALL_MILKINGS);
+        this.entityData.set(DATA_SMALL_MILKINGS, Math.min(milkings + 1, MAX_SMALL_MILKINGS_PER_GRAZE));
     }
 
     @Override
     public boolean coraline$canReceiveStewServing() {
-        return !this.entityData.get(coraline$DATA_STEW_MILKED) && this.coraline$canReceiveSmallServing();
+        return !this.entityData.get(DATA_STEW_MILKED) && this.coraline$canReceiveSmallServing();
     }
 
     @Override
     public void coraline$recordStewServing() {
-        this.entityData.set(coraline$DATA_STEW_MILKED, true);
+        this.entityData.set(DATA_STEW_MILKED, true);
         this.coraline$recordSmallServing();
     }
     @Unique
@@ -122,19 +113,19 @@ public abstract class CowMixin extends Animal implements CowMilkDuck, CowEatAnim
     public void addAdditionalSaveData(@NotNull CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("IsMilked", this.coraline$isMilked());
-        compound.putInt("SmallMilkingsSinceEating", this.entityData.get(coraline$DATA_SMALL_MILKINGS));
-        compound.putBoolean("StewMilkedSinceEating", this.entityData.get(coraline$DATA_STEW_MILKED));
+        compound.putInt("SmallMilkingsSinceEating", this.entityData.get(DATA_SMALL_MILKINGS));
+        compound.putBoolean("StewMilkedSinceEating", this.entityData.get(DATA_STEW_MILKED));
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         this.coraline$setMilked(compound.getBoolean("IsMilked"));
-        this.entityData.set(coraline$DATA_STEW_MILKED, compound.getBoolean("StewMilkedSinceEating"));
+        this.entityData.set(DATA_STEW_MILKED, compound.getBoolean("StewMilkedSinceEating"));
         int milkings = compound.contains("SmallMilkingsSinceEating")
                 ? compound.getInt("SmallMilkingsSinceEating")
                 : compound.getInt("BottleMilkingsSinceEating");
-        this.entityData.set(coraline$DATA_SMALL_MILKINGS, Mth.clamp(milkings, 0, coraline$MAX_SMALL_MILKINGS_PER_GRAZE));
+        this.entityData.set(DATA_SMALL_MILKINGS, Mth.clamp(milkings, 0, MAX_SMALL_MILKINGS_PER_GRAZE));
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))
@@ -146,8 +137,8 @@ public abstract class CowMixin extends Animal implements CowMilkDuck, CowEatAnim
     public void ate() {
         super.ate();
         this.coraline$setMilked(false);
-        this.entityData.set(coraline$DATA_SMALL_MILKINGS, 0);
-        this.entityData.set(coraline$DATA_STEW_MILKED, false);
+        this.entityData.set(DATA_SMALL_MILKINGS, 0);
+        this.entityData.set(DATA_STEW_MILKED, false);
     }
 
     @Inject(method = "mobInteract", at = @At("HEAD"), cancellable = true)
@@ -155,7 +146,7 @@ public abstract class CowMixin extends Animal implements CowMilkDuck, CowEatAnim
                                         CallbackInfoReturnable<InteractionResult> cir) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.is(Items.BUCKET) && !this.isBaby()) {
-            if (this.coraline$isMilked() || this.entityData.get(coraline$DATA_SMALL_MILKINGS) > 0) {
+            if (this.coraline$isMilked() || this.entityData.get(DATA_SMALL_MILKINGS) > 0) {
                 cir.setReturnValue(InteractionResult.FAIL);
             } else {
                 this.coraline$setMilked(true);

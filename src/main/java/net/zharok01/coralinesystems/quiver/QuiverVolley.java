@@ -26,7 +26,7 @@ import net.minecraft.world.level.Level;
 public final class QuiverVolley {
 
     private static final float[] SIDE_ARROW_YAW_DEGREES = {-10.0F, 10.0F};
-    private static final int coraline$SKELETON_SIDE_ARROW_COUNT = 2;
+    private static final int SKELETON_SIDE_ARROW_COUNT = 2;
     private static final int DURABILITY_PER_SHOT = 1;
     private static final String QUIVER_LOADED_KEY = "CoralineQuiverLoaded";
     private static final String CHARGED_PROJECTILES_KEY = "ChargedProjectiles";
@@ -83,7 +83,7 @@ public final class QuiverVolley {
 
         NonNullList<ItemStack> contents = QuiverContents.read(quiver);
         List<ItemStack> sideArrows = new ArrayList<>();
-        while (sideArrows.size() < coraline$SKELETON_SIDE_ARROW_COUNT) {
+        while (sideArrows.size() < SKELETON_SIDE_ARROW_COUNT) {
             int slot = QuiverContents.pickRandomAmmoSlot(contents, bowItem, shooter.getRandom());
             if (slot == -1) {
                 break;

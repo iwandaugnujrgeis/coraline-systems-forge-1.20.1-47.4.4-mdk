@@ -1,5 +1,6 @@
 package net.zharok01.coralinesystems.mixin.compat.controlify;
 
+import dev.isxander.controlify.hid.ControllerHIDService;
 import net.minecraft.Util;
 import org.hid4java.HidServices;
 import org.hid4java.HidServicesSpecification;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "dev.isxander.controlify.hid.ControllerHIDService", remap = false)
+@Mixin(value = ControllerHIDService.class, remap = false)
 public abstract class ControllerHIDServiceMixin {
     @Shadow
     @Final

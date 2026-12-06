@@ -49,6 +49,7 @@ public class CoralineIntegrityChecker {
     );
 
     private static final List<String> CLIENT_REQUIRED_MODS = List.of(
+            "controlify",
             "embeddium",
             "fancymenu",
             "foglooksgoodnow",
