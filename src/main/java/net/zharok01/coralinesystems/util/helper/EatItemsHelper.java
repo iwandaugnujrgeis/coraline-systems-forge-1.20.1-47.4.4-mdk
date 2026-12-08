@@ -20,16 +20,22 @@ public class EatItemsHelper {
     public static final int COOLDOWN_TICKS = 40;
 
     public static void eatOne(Mob mob, ItemEntity target, SoundEvent sound) {
-        ItemStack eaten = target.getItem();
-
         mob.playSound(sound, 1.0F, 0.9F + mob.getRandom().nextFloat() * 0.2F);
+        coraline$consumeOne(mob, target);
+    }
+
+    public static void coraline$eatOneWithoutSound(Mob mob, ItemEntity target) {
+        coraline$consumeOne(mob, target);
+    }
+
+    private static void coraline$consumeOne(Mob mob, ItemEntity target) {
+        ItemStack eaten = target.getItem();
 
         if (mob.level() instanceof ServerLevel serverLevel) {
             double x = mob.getX();
             double y = mob.getY() + mob.getBbHeight() * 0.75D;
             double z = mob.getZ();
 
-            serverLevel.sendParticles(ParticleTypes.HEART, x, y, z, 3, 0.25D, 0.25D, 0.25D, 0.0D);
             serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, eaten), x, y, z, 8, 0.15D, 0.15D, 0.15D, 0.1D);
 
             applyFoodEffects(mob, eaten);

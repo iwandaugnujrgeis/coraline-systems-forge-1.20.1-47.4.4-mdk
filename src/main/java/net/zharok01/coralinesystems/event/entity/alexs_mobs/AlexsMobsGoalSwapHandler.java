@@ -1,6 +1,8 @@
 package net.zharok01.coralinesystems.event.entity.alexs_mobs;
 
 import com.github.alexthe666.alexsmobs.entity.*;
+import com.github.alexthe666.alexsmobs.entity.ai.CreatureAITargetItems;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,6 +21,8 @@ public class AlexsMobsGoalSwapHandler {
 
         if (event.getEntity() instanceof EntityGrizzlyBear bear) {
             swapGrizzlyBearGoals(bear);
+        } else if (event.getEntity() instanceof EntityBlueJay blueJay) {
+            swapBlueJayGoals(blueJay);
         } else if (event.getEntity() instanceof EntityRaccoon raccoon) {
             swapRaccoonGoals(raccoon);
         } else if (event.getEntity() instanceof EntityCrow crow) {
@@ -31,7 +35,33 @@ public class AlexsMobsGoalSwapHandler {
             addSugarGliderGoals(glider);
         } else if (event.getEntity() instanceof EntitySeal seal) {
             swapSealGoals(seal);
+        } else if (event.getEntity() instanceof EntityShoebill shoebill) {
+            swapShoebillGoals(shoebill);
+        } else if (event.getEntity() instanceof EntityTriops triops) {
+            swapTriopsGoals(triops);
         }
+    }
+
+    private static void swapBlueJayGoals(EntityBlueJay blueJay) {
+        coraline$removeNativeItemTargetGoals(blueJay);
+        blueJay.goalSelector.addGoal(6, new BlueJayEatItemsGoal(blueJay));
+    }
+
+    private static void swapShoebillGoals(EntityShoebill shoebill) {
+        coraline$removeNativeItemTargetGoals(shoebill);
+        shoebill.goalSelector.addGoal(6, new ShoebillEatItemsGoal(shoebill));
+    }
+
+    private static void swapTriopsGoals(EntityTriops triops) {
+        coraline$removeNativeItemTargetGoals(triops);
+        triops.goalSelector.addGoal(6, new TriopsEatItemsGoal(triops));
+    }
+
+    private static void coraline$removeNativeItemTargetGoals(PathfinderMob mob) {
+        List<WrappedGoal> itemGoalsToRemove = mob.targetSelector.getAvailableGoals().stream()
+                .filter(wrapped -> wrapped.getGoal() instanceof CreatureAITargetItems<?>)
+                .toList();
+        itemGoalsToRemove.forEach(wrapped -> mob.targetSelector.removeGoal(wrapped.getGoal()));
     }
 
     private static void swapGrizzlyBearGoals(EntityGrizzlyBear bear) {
