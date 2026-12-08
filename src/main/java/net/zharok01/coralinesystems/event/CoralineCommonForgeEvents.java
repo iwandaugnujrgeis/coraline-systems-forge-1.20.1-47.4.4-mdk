@@ -10,13 +10,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -24,6 +28,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -40,8 +45,24 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = CoralineSystems.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class CoralineCommonForgeEvents {
 
+    private static final UUID DIAMOND_SWORD_ATTACK_DAMAGE_ID = UUID.fromString("70757875-3a65-4cb7-b963-139765f3d850");
     private static final ResourceLocation GLOW_PASTE_ITEM_ID = Objects.requireNonNull(ResourceLocation.tryBuild("kubejs", "glow_paste"));
     private static final SoundEvent SOUL_STEAL_SOUND = SoundEvent.createVariableRangeEvent(Objects.requireNonNull(ResourceLocation.tryBuild("gamma", "suspicious.soul_steal")));
+
+    @SubscribeEvent
+    @SuppressWarnings("null")
+    public static void coraline$setDiamondSwordAttackDamage(ItemAttributeModifierEvent event) {
+        if (!event.getItemStack().is(Items.DIAMOND_SWORD)) return;
+        if (event.getSlotType() != EquipmentSlot.MAINHAND) return;
+
+        event.removeAttribute(Attributes.ATTACK_DAMAGE);
+        event.addModifier(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                DIAMOND_SWORD_ATTACK_DAMAGE_ID,
+                "Weapon modifier",
+                9.0D,
+                AttributeModifier.Operation.ADDITION
+        ));
+    }
 
     @SubscribeEvent
     @SuppressWarnings("null")
