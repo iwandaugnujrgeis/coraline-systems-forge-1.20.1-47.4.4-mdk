@@ -1,7 +1,11 @@
 package net.zharok01.coralinesystems.mixin;
 
+import java.util.Optional;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +18,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -30,9 +35,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import java.util.Optional;
 
 @Mixin(Player.class)
 public abstract class PlayerMixin extends LivingEntity {
@@ -45,6 +51,40 @@ public abstract class PlayerMixin extends LivingEntity {
 
     protected PlayerMixin(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
+    private void coraline$disableSwimming(CallbackInfo ci) {
+        this.setSwimming(false);
+        if (this.isInWater() && this.isSprinting()) {
+            this.setSprinting(false);
+        }
+        ci.cancel();
+    }
+
+    @ModifyExpressionValue(method = "updatePlayerPose", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;isSwimming()Z"))
+    private boolean coraline$disableSwimmingPose(boolean isSwimming) {
+        return false;
+    }
+
+    @Inject(method = "updatePlayerPose", at = @At("HEAD"))
+    private void coraline$ignoreForcedSwimmingPose(CallbackInfo ci) {
+        Player player = (Player) (Object) this;
+        if (player.getForcedPose() == Pose.SWIMMING) {
+            player.setForcedPose(null);
+        }
+    }
+
+    @ModifyArg(method = "updatePlayerPose", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;setPose(Lnet/minecraft/world/entity/Pose;)V"), index = 0)
+    private Pose coraline$neverSetSwimmingPose(Pose pose) {
+        return pose == Pose.SWIMMING ? Pose.CROUCHING : pose;
+    }
+
+    @Override
+    public void setPose(@Nonnull Pose pose) {
+        super.setPose(pose == Pose.SWIMMING ? Pose.CROUCHING : pose);
     }
 
     @Inject(method = "getHurtSound", at = @At("HEAD"), cancellable = true)
