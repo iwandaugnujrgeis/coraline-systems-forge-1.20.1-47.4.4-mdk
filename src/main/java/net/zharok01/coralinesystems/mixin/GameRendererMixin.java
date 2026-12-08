@@ -1,10 +1,12 @@
 package net.zharok01.coralinesystems.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.world.level.material.FogType;
 import net.zharok01.coralinesystems.mixin.accessor.LightTextureAccessor;
 import net.zharok01.coralinesystems.worldgen.CoralineTrueDarkness;
 import org.objectweb.asm.Opcodes;
@@ -25,6 +27,12 @@ import java.util.Optional;
 public abstract class GameRendererMixin {
 
     @Shadow protected abstract void takeAutoScreenshot(Path path);
+
+    @ModifyExpressionValue(method = "getFov", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;getFluidInCamera()Lnet/minecraft/world/level/material/FogType;"))
+    private FogType coraline$ignoreLiquidFov(FogType fogType) {
+        return FogType.NONE;
+    }
 
     @Unique
     private boolean coraline$hasUpdatedScreenshot = false;

@@ -18,4 +18,12 @@ public class LivingEntityMixin {
             ci.cancel();
         }
     }
+
+    @Inject(method = "setSprinting", at = @At("HEAD"), cancellable = true)
+    private void coraline$preventSprintingInWater(boolean sprinting, CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (sprinting && entity instanceof Player player && player.isInWater()) {
+            ci.cancel();
+        }
+    }
 }

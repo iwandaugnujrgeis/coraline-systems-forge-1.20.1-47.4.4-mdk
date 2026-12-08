@@ -5,6 +5,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.NotNull;
 
+import javax.annotation.Nonnull;
+
 public class AlphaBufferSource implements MultiBufferSource {
 
     private final MultiBufferSource delegate;
@@ -15,9 +17,13 @@ public class AlphaBufferSource implements MultiBufferSource {
         this.alpha = alpha;
     }
 
+    public static @Nonnull VertexConsumer coraline$wrapConsumer(VertexConsumer delegate, float alpha) {
+        return new AlphaConsumer(delegate, alpha);
+    }
+
     @Override
-    public @NotNull VertexConsumer getBuffer(@NotNull RenderType renderType) {
-        return new AlphaConsumer(delegate.getBuffer(renderType), alpha);
+    public @Nonnull VertexConsumer getBuffer(@Nonnull RenderType renderType) {
+        return coraline$wrapConsumer(delegate.getBuffer(renderType), alpha);
     }
 
     private record AlphaConsumer(VertexConsumer delegate, float alpha) implements VertexConsumer {
@@ -65,7 +71,7 @@ public class AlphaBufferSource implements MultiBufferSource {
 
         @Override
         public void defaultColor(int red, int green, int blue, int alpha) {
-            delegate.defaultColor(red, green, blue, alpha);
+            delegate.defaultColor(red, green, blue, (int) (alpha * this.alpha));
         }
 
         @Override
