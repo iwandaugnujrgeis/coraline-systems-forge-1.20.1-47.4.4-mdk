@@ -6,6 +6,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
+import net.zharok01.coralinesystems.entity.ai.BlueJayFlightMoveControl;
+import net.zharok01.coralinesystems.entity.ai.BlueJayFlyingPathNavigation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,6 +29,17 @@ public abstract class EntityBlueJayMixin extends Animal {
     @Override
     public int getAmbientSoundInterval() {
         return super.getAmbientSoundInterval() * 2;
+    }
+
+    @Inject(method = "switchNavigator", at = @At("TAIL"))
+    private void coraline$installFlyingPathfinding(boolean onLand, CallbackInfo ci) {
+        if (!onLand) {
+            // ASSUMPTION: Keep direct flight when clear, and pathfind only around obstructions.
+            BlueJayFlyingPathNavigation flyingNavigation = new BlueJayFlyingPathNavigation(
+                    (EntityBlueJay) (Object) this, this.level());
+            this.navigation = flyingNavigation;
+            this.moveControl = new BlueJayFlightMoveControl((EntityBlueJay) (Object) this, flyingNavigation);
+        }
     }
 
     @Inject(method = "m_7378_", at = @At("TAIL"))
