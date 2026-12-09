@@ -5,6 +5,8 @@ import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import net.mehvahdjukaar.supplementaries.common.block.blocks.AshLayerBlock;
+import net.mehvahdjukaar.supplementaries.reg.ModRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -91,7 +93,6 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     private static final float TOP_FLOOR_EXTRA_ROOF_DECAY = 0.2F;
 
     private static final float SECOND_STAIR_CHANCE = 0.75F;
-    private static final float DROP_PIT_CHANCE = 0.6F;
     private static final int MIN_ENTRANCES = 2;
     private static final int MAX_ENTRANCES = 3;
 
@@ -101,15 +102,19 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     private static final int TILE_WALL = 1;
     private static final int TILE_EDGE_WALL = 2;
 
-    private static final int PIT_NONE = 0;
-    private static final int PIT_DROP = 1;
+    private static final int SHAFT_FLOOR_DEPTH = 3;
+    private static final int SHAFT_OPENING_SIZE = 2;
 
     private static final Direction[] HORIZONTALS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    private static final int[][] FLOOR_HOLE_DIRECTIONS = {
+            {-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}
+    };
 
-    // ASSUMPTION: KubeJS will provide these three tiered chest loot tables.
     private static final ResourceLocation LOWER_TIER_LOOT = new ResourceLocation("gamma", "chests/basalt_tower_lower");
     private static final ResourceLocation MIDDLE_TIER_LOOT = new ResourceLocation("gamma", "chests/basalt_tower_middle");
     private static final ResourceLocation UPPER_TIER_LOOT = new ResourceLocation("gamma", "chests/basalt_tower_upper");
+    // ASSUMPTION: KubeJS will provide the dedicated secret-room loot table.
+    private static final ResourceLocation SECRET_ROOM_LOOT = new ResourceLocation("gamma", "chests/basalt_tower_secret");
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     public BasaltTowerFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -175,20 +180,15 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         for (int floor = 0; floor < floors; floor++) {
             mazes.add(this.coraline$planFloor(random, floor == 0 ? null : mazes.get(floor - 1), floor));
         }
+        this.coraline$planSecretRoom(random, mazes);
         this.coraline$planStairs(random, mazes);
         if (mazes.size() < MIN_BUILT_FLOORS) {
             return false;
         }
+        this.coraline$planShaft(random, mazes);
+        this.coraline$planFloorSpawners(random, mazes);
         this.coraline$planPits(random, mazes);
         this.coraline$planEntrances(random, mazes.get(0));
-
-        List<Room> allRooms = new ArrayList<>();
-        for (Maze maze : mazes) {
-            allRooms.addAll(maze.rooms);
-        }
-        if (!allRooms.isEmpty() && allRooms.stream().noneMatch(room -> room.spawner)) {
-            allRooms.get(random.nextInt(allRooms.size())).spawner = true;
-        }
 
         Predicate<BlockState> replaceable = Feature.isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE);
         Ctx c = new Ctx(level, random, replaceable, minX, minZ, slabY0, mazes);
@@ -196,19 +196,29 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         for (int floor = 0; floor < mazes.size(); floor++) {
             this.coraline$buildFloor(c, floor);
             this.coraline$carvePits(c, floor);
-            this.coraline$ruinFloor(c, floor);
         }
+        this.coraline$buildShaft(c);
         this.coraline$buildFoundation(c);
         for (int floor = 0; floor < mazes.size() - 1; floor++) {
             this.coraline$placeStairs(c, floor);
         }
         this.coraline$placeEntranceSteps(c);
         for (int floor = 0; floor < mazes.size(); floor++) {
-            for (Room room : mazes.get(floor).rooms) {
+            Maze maze = mazes.get(floor);
+            int tier = this.coraline$tierForFloor(floor, mazes.size());
+            for (Room room : maze.rooms) {
                 this.coraline$furnishRoom(c, room, c.slabY(floor) + SLAB_THICKNESS,
-                        this.coraline$tierForFloor(floor, mazes.size()));
+                        tier);
             }
+            if (maze.spawnerCellX >= 0) {
+                BlockPos spawnerPos = new BlockPos(c.minX + maze.spawnerCellX * CELL_PITCH + 2,
+                        c.slabY(floor) + SLAB_THICKNESS,
+                        c.minZ + maze.spawnerCellZ * CELL_PITCH + 2);
+                this.coraline$placeSpawner(c, spawnerPos, tier);
+            }
+            this.coraline$placeProgressLoot(c, floor);
             this.coraline$spawnGuards(c, floor);
+            this.coraline$placeAsh(c, floor);
         }
         return true;
     }
@@ -419,30 +429,302 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
-    private void coraline$planPits(RandomSource random, List<Maze> mazes) {
-        for (int floor = 0; floor < mazes.size(); floor++) {
+    private void coraline$planSecretRoom(RandomSource random, List<Maze> mazes) {
+        List<SecretRoomPlan> candidates = new ArrayList<>();
+        int firstEligibleFloor = Math.max(1, mazes.size() / 2);
+        for (int floor = firstEligibleFloor; floor < mazes.size(); floor++) {
             Maze maze = mazes.get(floor);
-            Maze lower = floor == 0 ? null : mazes.get(floor - 1);
-
-            List<int[]> dropCandidates = new ArrayList<>();
-            for (int[] cell : maze.cells) {
-                int x = cell[0];
-                int z = cell[1];
-                if (maze.roomCell[x][z] || this.coraline$isReserved(maze, x, z)) {
-                    continue;
+            for (int cellX = 0; cellX < GRID - 1; cellX++) {
+                for (int cellZ = 0; cellZ < GRID - 1; cellZ++) {
+                    if (!this.coraline$isActive(maze, cellX, cellZ)
+                            || !this.coraline$isActive(maze, cellX + 1, cellZ)
+                            || !this.coraline$isActive(maze, cellX, cellZ + 1)
+                            || !this.coraline$isActive(maze, cellX + 1, cellZ + 1)
+                            || maze.roomCell[cellX][cellZ] || maze.roomCell[cellX + 1][cellZ]
+                            || maze.roomCell[cellX][cellZ + 1] || maze.roomCell[cellX + 1][cellZ + 1]
+                            || this.coraline$isReserved(maze, cellX, cellZ)
+                            || this.coraline$isReserved(maze, cellX + 1, cellZ)
+                            || this.coraline$isReserved(maze, cellX, cellZ + 1)
+                            || this.coraline$isReserved(maze, cellX + 1, cellZ + 1)) {
+                        continue;
+                    }
+                    candidates.add(new SecretRoomPlan(floor, cellX, cellZ));
                 }
-                int links = this.coraline$linkCount(maze, x, z);
-                if (lower != null && links <= 2 && lower.active[x][z] && !lower.roomCell[x][z]
-                        && lower.pit[x][z] == PIT_NONE && !this.coraline$isReserved(lower, x, z)) {
-                    dropCandidates.add(cell);
-                }
-            }
-
-            if (!dropCandidates.isEmpty() && random.nextFloat() < DROP_PIT_CHANCE) {
-                int[] cell = dropCandidates.remove(random.nextInt(dropCandidates.size()));
-                maze.pit[cell[0]][cell[1]] = PIT_DROP;
             }
         }
+
+        if (candidates.isEmpty()) {
+            return;
+        }
+        SecretRoomPlan secretPlan = candidates.get(random.nextInt(candidates.size()));
+        Room secretRoom = new Room(secretPlan.cellX(), secretPlan.cellZ(), RoomType.SECRET);
+        Maze maze = mazes.get(secretPlan.floor());
+
+        for (int offsetX = 0; offsetX <= 1; offsetX++) {
+            for (int offsetZ = 0; offsetZ <= 1; offsetZ++) {
+                int cellX = secretRoom.cellX + offsetX;
+                int cellZ = secretRoom.cellZ + offsetZ;
+                maze.roomCell[cellX][cellZ] = true;
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    int neighborX = cellX + direction.getStepX();
+                    int neighborZ = cellZ + direction.getStepZ();
+                    boolean neighborInsideRoom = neighborX >= secretRoom.cellX && neighborX <= secretRoom.cellX + 1
+                            && neighborZ >= secretRoom.cellZ && neighborZ <= secretRoom.cellZ + 1;
+                    if (neighborInsideRoom) {
+                        this.coraline$link(maze, cellX, cellZ, direction);
+                    } else if (this.coraline$isActive(maze, neighborX, neighborZ)) {
+                        this.coraline$closeLink(maze, cellX, cellZ, direction);
+                    }
+                }
+            }
+        }
+        maze.rooms.add(secretRoom);
+    }
+
+    private void coraline$planShaft(RandomSource random, List<Maze> mazes) {
+        if (mazes.size() <= SHAFT_FLOOR_DEPTH) {
+            return;
+        }
+
+        List<ShaftPlan> candidates = new ArrayList<>();
+        for (int floor = SHAFT_FLOOR_DEPTH; floor < mazes.size(); floor++) {
+            for (int cellX = 0; cellX < GRID - 1; cellX++) {
+                for (int cellZ = 0; cellZ < GRID - 1; cellZ++) {
+                    boolean valid = true;
+                    for (int shaftFloor = floor - SHAFT_FLOOR_DEPTH; shaftFloor <= floor && valid; shaftFloor++) {
+                        Maze maze = mazes.get(shaftFloor);
+                        for (int offsetX = 0; offsetX <= 1 && valid; offsetX++) {
+                            for (int offsetZ = 0; offsetZ <= 1; offsetZ++) {
+                                int x = cellX + offsetX;
+                                int z = cellZ + offsetZ;
+                                if (!this.coraline$isActive(maze, x, z) || maze.roomCell[x][z]
+                                        || this.coraline$isReserved(maze, x, z)) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (valid) {
+                        candidates.add(new ShaftPlan(floor, cellX, cellZ));
+                    }
+                }
+            }
+        }
+
+        if (candidates.isEmpty()) {
+            return;
+        }
+        ShaftPlan shaft = candidates.get(random.nextInt(candidates.size()));
+        for (int floor = shaft.floor() - SHAFT_FLOOR_DEPTH; floor <= shaft.floor(); floor++) {
+            Maze maze = mazes.get(floor);
+            for (int offsetX = 0; offsetX < 2; offsetX++) {
+                for (int offsetZ = 0; offsetZ < 2; offsetZ++) {
+                    maze.shaftCells[shaft.cellX() + offsetX][shaft.cellZ() + offsetZ] = true;
+                }
+            }
+        }
+
+        Maze source = mazes.get(shaft.floor());
+        Room shaftRoom = new Room(shaft.cellX(), shaft.cellZ(), RoomType.SHAFT);
+        for (int offsetX = 0; offsetX < 2; offsetX++) {
+            for (int offsetZ = 0; offsetZ < 2; offsetZ++) {
+                int cellX = shaft.cellX() + offsetX;
+                int cellZ = shaft.cellZ() + offsetZ;
+                source.roomCell[cellX][cellZ] = true;
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    int neighborX = cellX + direction.getStepX();
+                    int neighborZ = cellZ + direction.getStepZ();
+                    boolean neighborInsideRoom = neighborX >= shaft.cellX() && neighborX <= shaft.cellX() + 1
+                            && neighborZ >= shaft.cellZ() && neighborZ <= shaft.cellZ() + 1;
+                    if (neighborInsideRoom) {
+                        this.coraline$link(source, cellX, cellZ, direction);
+                    }
+                }
+            }
+        }
+        boolean hasEntrance = false;
+        for (int offsetX = 0; offsetX < 2 && !hasEntrance; offsetX++) {
+            for (int offsetZ = 0; offsetZ < 2 && !hasEntrance; offsetZ++) {
+                int cellX = shaft.cellX() + offsetX;
+                int cellZ = shaft.cellZ() + offsetZ;
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    int neighborX = cellX + direction.getStepX();
+                    int neighborZ = cellZ + direction.getStepZ();
+                    boolean neighborInsideRoom = neighborX >= shaft.cellX() && neighborX <= shaft.cellX() + 1
+                            && neighborZ >= shaft.cellZ() && neighborZ <= shaft.cellZ() + 1;
+                    if (!neighborInsideRoom && this.coraline$isActive(source, neighborX, neighborZ)) {
+                        this.coraline$link(source, cellX, cellZ, direction);
+                        hasEntrance = true;
+                        break;
+                    }
+                }
+            }
+        }
+        source.rooms.add(shaftRoom);
+        mazes.get(shaft.floor()).shafts.add(shaft);
+    }
+
+    private void coraline$buildShaft(Ctx c) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (Maze maze : c.mazes) {
+            for (ShaftPlan shaft : maze.shafts) {
+                int startX = c.minX + shaft.cellX() * CELL_PITCH + 3;
+                int startZ = c.minZ + shaft.cellZ() * CELL_PITCH + 3;
+                int bottomY = c.slabY(shaft.floor() - SHAFT_FLOOR_DEPTH) + SLAB_THICKNESS;
+                int topY = c.slabY(shaft.floor()) + SLAB_THICKNESS;
+                for (int y = bottomY; y < topY; y++) {
+                    for (int dx = 0; dx < SHAFT_OPENING_SIZE; dx++) {
+                        for (int dz = 0; dz < SHAFT_OPENING_SIZE; dz++) {
+                            c.set(pos.set(startX + dx, y, startZ + dz), AIR);
+                        }
+                    }
+                    BlockState wall = this.coraline$floorMaterial(c, shaft.floor(), startX - 1, y, startZ - 1);
+                    for (int offset = 0; offset < SHAFT_OPENING_SIZE; offset++) {
+                        c.set(pos.set(startX - 1, y, startZ + offset), wall);
+                        c.set(pos.set(startX + SHAFT_OPENING_SIZE, y, startZ + offset), wall);
+                        c.set(pos.set(startX + offset, y, startZ - 1), wall);
+                        c.set(pos.set(startX + offset, y, startZ + SHAFT_OPENING_SIZE), wall);
+                    }
+                }
+            }
+        }
+    }
+
+    private void coraline$closeLink(Maze maze, int cellX, int cellZ, Direction direction) {
+        switch (direction) {
+            case EAST -> maze.eastOpen[cellX][cellZ] = false;
+            case WEST -> maze.eastOpen[cellX - 1][cellZ] = false;
+            case SOUTH -> maze.southOpen[cellX][cellZ] = false;
+            default -> maze.southOpen[cellX][cellZ - 1] = false;
+        }
+    }
+
+    private void coraline$planPits(RandomSource random, List<Maze> mazes) {
+        for (int floor = 0; floor < mazes.size(); floor++) {
+            if (floor == 0) {
+                continue;
+            }
+            Maze maze = mazes.get(floor);
+            List<int[]> eligibleTiles = new ArrayList<>();
+            for (int localX = 0; localX < SIZE; localX++) {
+                for (int localZ = 0; localZ < SIZE; localZ++) {
+                    if (this.coraline$isFloorHoleEligible(maze, localX, localZ)) {
+                        eligibleTiles.add(new int[] {localX, localZ});
+                    }
+                }
+            }
+            if (eligibleTiles.isEmpty()) {
+                continue;
+            }
+
+            int clusterCount = 1 + floor;
+            int floorLimit = Math.min(eligibleTiles.size(), (floor + 1) * (floor + 4));
+            for (int cluster = 0; cluster < clusterCount && !eligibleTiles.isEmpty(); cluster++) {
+                int[] start = eligibleTiles.remove(random.nextInt(eligibleTiles.size()));
+                List<int[]> frontier = new ArrayList<>();
+                frontier.add(start);
+                int minimumClusterSize = Math.max(2, floor / 2 + 2);
+                int maximumClusterSize = Math.max(minimumClusterSize, 4 + floor);
+                int clusterSize = random.nextInt(minimumClusterSize, maximumClusterSize + 1);
+                for (int count = 0; count < clusterSize && !frontier.isEmpty() && floorLimit > 0; count++) {
+                    int[] tile = frontier.remove(random.nextInt(frontier.size()));
+                    if (maze.floorHoles[tile[0]][tile[1]]) {
+                        continue;
+                    }
+                    maze.floorHoles[tile[0]][tile[1]] = true;
+                    floorLimit--;
+                    for (int[] offset : FLOOR_HOLE_DIRECTIONS) {
+                        int nextX = tile[0] + offset[0];
+                        int nextZ = tile[1] + offset[1];
+                        if (this.coraline$isFloorHoleEligible(maze, nextX, nextZ)
+                                && !maze.floorHoles[nextX][nextZ]
+                                && frontier.stream().noneMatch(candidate -> candidate[0] == nextX && candidate[1] == nextZ)) {
+                            frontier.add(new int[] {nextX, nextZ});
+                        }
+                    }
+                }
+                eligibleTiles.removeIf(tile -> maze.floorHoles[tile[0]][tile[1]]);
+            }
+        }
+    }
+
+    private boolean coraline$isFloorHoleEligible(Maze maze, int localX, int localZ) {
+        if (localX < 0 || localX >= SIZE || localZ < 0 || localZ >= SIZE
+                || this.coraline$tileAt(maze, localX, localZ) != TILE_OPEN
+                || this.coraline$isStairFootprint(maze, localX, localZ)) {
+            return false;
+        }
+        int cellX = localX / CELL_PITCH;
+        int cellZ = localZ / CELL_PITCH;
+        return this.coraline$isActive(maze, cellX, cellZ) && !maze.roomCell[cellX][cellZ]
+                && (maze.spawnerCellX != cellX || maze.spawnerCellZ != cellZ)
+                && !this.coraline$isReserved(maze, cellX, cellZ);
+    }
+
+    private void coraline$planFloorSpawners(RandomSource random, List<Maze> mazes) {
+        for (Maze maze : mazes) {
+            Room spawnerRoom = null;
+            for (Room room : maze.rooms) {
+                if (room.type == RoomType.NORMAL) {
+                    spawnerRoom = room;
+                    break;
+                }
+            }
+            if (spawnerRoom != null) {
+                spawnerRoom.spawner = true;
+                continue;
+            }
+
+            List<int[]> candidates = new ArrayList<>();
+            for (int cellX = 0; cellX < GRID; cellX++) {
+                for (int cellZ = 0; cellZ < GRID; cellZ++) {
+                    if (this.coraline$isSpawnerCellAvailable(maze, cellX, cellZ, true, true)) {
+                        candidates.add(new int[] {cellX, cellZ});
+                    }
+                }
+            }
+            if (candidates.isEmpty()) {
+                for (int cellX = 0; cellX < GRID; cellX++) {
+                    for (int cellZ = 0; cellZ < GRID; cellZ++) {
+                        if (this.coraline$isSpawnerCellAvailable(maze, cellX, cellZ, false, true)) {
+                            candidates.add(new int[] {cellX, cellZ});
+                        }
+                    }
+                }
+            }
+            if (candidates.isEmpty()) {
+                for (int cellX = 0; cellX < GRID; cellX++) {
+                    for (int cellZ = 0; cellZ < GRID; cellZ++) {
+                        if (this.coraline$isSpawnerCellAvailable(maze, cellX, cellZ, false, false)) {
+                            candidates.add(new int[] {cellX, cellZ});
+                        }
+                    }
+                }
+            }
+            if (candidates.isEmpty()) {
+                for (int cellX = 0; cellX < GRID; cellX++) {
+                    for (int cellZ = 0; cellZ < GRID; cellZ++) {
+                        if (this.coraline$isActive(maze, cellX, cellZ) && !maze.shaftCells[cellX][cellZ]) {
+                            candidates.add(new int[] {cellX, cellZ});
+                        }
+                    }
+                }
+            }
+            int[] cell = candidates.get(random.nextInt(candidates.size()));
+            maze.spawnerCellX = cell[0];
+            maze.spawnerCellZ = cell[1];
+        }
+    }
+
+    private boolean coraline$isSpawnerCellAvailable(
+            Maze maze, int cellX, int cellZ, boolean avoidReserved, boolean avoidStairs) {
+        int localX = cellX * CELL_PITCH + 2;
+        int localZ = cellZ * CELL_PITCH + 2;
+        return this.coraline$isActive(maze, cellX, cellZ) && !maze.roomCell[cellX][cellZ]
+                && !maze.shaftCells[cellX][cellZ] && !maze.floorHoles[localX][localZ]
+                && (!avoidStairs || !this.coraline$isStairFootprint(maze, localX, localZ))
+                && (!avoidReserved || !this.coraline$isReserved(maze, cellX, cellZ));
     }
 
     private void coraline$planEntrances(RandomSource random, Maze ground) {
@@ -516,9 +798,10 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                 }
 
                 boolean door = floor == 0 && this.coraline$isDoor(maze, lx, lz);
+                boolean secretBarrier = this.coraline$isSecretBoundary(maze, lx, lz);
                 float decay = wallDecay * (tile == TILE_EDGE_WALL ? 0.8F : 1.0F);
                 int height = OPEN_HEIGHT;
-                if (!door && random.nextFloat() < decay) {
+                if (!door && !secretBarrier && random.nextFloat() < decay) {
                     height = random.nextInt(OPEN_HEIGHT);
                 }
                 for (int dy = 0; dy < OPEN_HEIGHT; dy++) {
@@ -535,6 +818,23 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+    }
+
+    private boolean coraline$isSecretBoundary(Maze maze, int lx, int lz) {
+        for (Room room : maze.rooms) {
+            if (room.type != RoomType.SECRET) {
+                continue;
+            }
+            int minX = room.cellX * CELL_PITCH;
+            int minZ = room.cellZ * CELL_PITCH;
+            int maxX = minX + CELL_PITCH * 2;
+            int maxZ = minZ + CELL_PITCH * 2;
+            if ((lx == minX || lx == maxX) && lz >= minZ && lz <= maxZ
+                    || (lz == minZ || lz == maxZ) && lx >= minX && lx <= maxX) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private float coraline$basaltChance(int floor) {
@@ -665,71 +965,35 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
 
         spawnData.put("entity", entity);
         spawnerData.put("SpawnData", spawnData);
-        // Avoid a synchronous chunk lookup from SpawnerBlockEntity during off-thread world generation.
         spawner.getSpawner().load(null, pos, spawnerData);
         spawner.setChanged();
+    }
+
+    private boolean coraline$placeSpawner(Ctx c, BlockPos pos, int tier) {
+        if (!c.level.getBlockState(pos.below()).isSolid()) {
+            return false;
+        }
+        c.level.setBlock(pos, Blocks.SPAWNER.defaultBlockState(), 2);
+        if (c.level.getBlockEntity(pos) instanceof SpawnerBlockEntity spawner) {
+            EntityType<?> mob = c.random.nextBoolean() ? EntityType.ZOMBIE : EntityType.SKELETON;
+            spawner.setEntityId(mob, c.random);
+            this.coraline$configureArmoredSpawner(pos, spawner, mob, tier, c.random);
+            return true;
+        }
+        return false;
     }
 
     private void coraline$carvePits(Ctx c, int floor) {
         Maze maze = c.mazes.get(floor);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int slabY = c.slabY(floor);
-
-        for (int cellX = 0; cellX < GRID; cellX++) {
-            for (int cellZ = 0; cellZ < GRID; cellZ++) {
-                int pit = maze.pit[cellX][cellZ];
-                if (pit == PIT_NONE) {
+        for (int localX = 0; localX < SIZE; localX++) {
+            for (int localZ = 0; localZ < SIZE; localZ++) {
+                if (!maze.floorHoles[localX][localZ]) {
                     continue;
                 }
-                int startX = c.minX + cellX * CELL_PITCH + 1;
-                int startZ = c.minZ + cellZ * CELL_PITCH + 1;
-                for (int dx = 0; dx < CELL_OPEN_WIDTH; dx++) {
-                    for (int dz = 0; dz < CELL_OPEN_WIDTH; dz++) {
-                        if (pit == PIT_DROP) {
-                            for (int layer = 0; layer < SLAB_THICKNESS; layer++) {
-                                c.set(pos.set(startX + dx, slabY + layer, startZ + dz), AIR);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void coraline$ruinFloor(Ctx c, int floor) {
-        if (floor == 0) {
-            return;
-        }
-        Maze maze = c.mazes.get(floor);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int slabY = c.slabY(floor);
-        RandomSource random = c.random;
-
-        int craters = random.nextInt(floor / 2 + 2);
-        for (int i = 0; i < craters; i++) {
-            int centerX = random.nextInt(SIZE);
-            int centerZ = random.nextInt(SIZE);
-            if (this.coraline$tileAt(maze, centerX, centerZ) == TILE_NONE) {
-                continue;
-            }
-            int radius = random.nextIntBetweenInclusive(1, 2);
-            int layers = random.nextBoolean() ? SLAB_THICKNESS : 1;
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dz * dz > radius * radius + 1) {
-                        continue;
-                    }
-                    int tx = centerX + dx;
-                    int tz = centerZ + dz;
-                    if (tx < 0 || tz < 0 || tx >= SIZE || tz >= SIZE || this.coraline$tileAt(maze, tx, tz) == TILE_NONE) {
-                        continue;
-                    }
-                    if (this.coraline$isReserved(maze, tx / CELL_PITCH, tz / CELL_PITCH)) {
-                        continue;
-                    }
-                    for (int layer = 0; layer < layers; layer++) {
-                        c.set(pos.set(c.minX + tx, slabY + SLAB_THICKNESS - 1 - layer, c.minZ + tz), AIR);
-                    }
+                for (int layer = 0; layer < SLAB_THICKNESS; layer++) {
+                    c.set(pos.set(c.minX + localX, slabY + layer, c.minZ + localZ), AIR);
                 }
             }
         }
@@ -786,19 +1050,16 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     private void coraline$furnishRoom(Ctx c, Room room, int walkY, int tier) {
         WorldGenLevel level = c.level;
         RandomSource random = c.random;
+        if (room.type == RoomType.SHAFT) {
+            return;
+        }
         int startX = c.minX + room.cellX * CELL_PITCH + 1;
         int startZ = c.minZ + room.cellZ * CELL_PITCH + 1;
 
-        int chestCount = 2;
+        int chestCount = room.type == RoomType.SECRET ? 1 : 2;
         if (room.spawner) {
             BlockPos center = new BlockPos(startX + ROOM_CENTER_OFFSET, walkY, startZ + ROOM_CENTER_OFFSET);
-            if (level.getBlockState(center.below()).isSolid()) {
-                level.setBlock(center, Blocks.SPAWNER.defaultBlockState(), 2);
-                if (level.getBlockEntity(center) instanceof SpawnerBlockEntity spawner) {
-                    EntityType<?> mob = random.nextBoolean() ? EntityType.ZOMBIE : EntityType.SKELETON;
-                    spawner.setEntityId(mob, random);
-                    this.coraline$configureArmoredSpawner(center, spawner, mob, tier, random);
-                }
+            if (this.coraline$placeSpawner(c, center, tier)) {
                 chestCount = 1;
             }
         }
@@ -828,13 +1089,103 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             level.setBlock(spot.pos(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, spot.facing()), 2);
-            ResourceLocation lootTable = switch (tier) {
-                case 0 -> LOWER_TIER_LOOT;
-                case 1 -> MIDDLE_TIER_LOOT;
-                default -> UPPER_TIER_LOOT;
-            };
+            ResourceLocation lootTable = room.type == RoomType.SECRET ? SECRET_ROOM_LOOT : this.coraline$lootForTier(tier);
             RandomizableContainerBlockEntity.setLootTable(level, random, spot.pos(), lootTable);
             placed.add(spot.pos());
+        }
+    }
+
+    private ResourceLocation coraline$lootForTier(int tier) {
+        return switch (tier) {
+            case 0 -> LOWER_TIER_LOOT;
+            case 1 -> MIDDLE_TIER_LOOT;
+            default -> UPPER_TIER_LOOT;
+        };
+    }
+
+    private void coraline$placeProgressLoot(Ctx c, int floor) {
+        int tier = this.coraline$tierForFloor(floor, c.mazes.size());
+        int chestCount = tier;
+        if (chestCount == 0) {
+            return;
+        }
+
+        Maze maze = c.mazes.get(floor);
+        int walkY = c.slabY(floor) + SLAB_THICKNESS;
+        List<ChestSpot> candidates = new ArrayList<>();
+        for (int lx = 0; lx < SIZE; lx++) {
+            for (int lz = 0; lz < SIZE; lz++) {
+                int cellX = lx / CELL_PITCH;
+                int cellZ = lz / CELL_PITCH;
+                if (this.coraline$tileAt(maze, lx, lz) != TILE_OPEN
+                        || !this.coraline$isActive(maze, cellX, cellZ)
+                        || maze.floorHoles[lx][lz]
+                        || this.coraline$isReserved(maze, cellX, cellZ)
+                        || this.coraline$isStairFootprint(maze, lx, lz)) {
+                    continue;
+                }
+                BlockPos pos = new BlockPos(c.minX + lx, walkY, c.minZ + lz);
+                if (!c.level.isEmptyBlock(pos) || !c.level.getBlockState(pos.below()).isSolid()) {
+                    continue;
+                }
+                for (Direction wallSide : Direction.Plane.HORIZONTAL) {
+                    if (c.level.getBlockState(pos.relative(wallSide)).isSolid()) {
+                        candidates.add(new ChestSpot(pos, wallSide.getOpposite()));
+                    }
+                }
+            }
+        }
+
+        List<BlockPos> placed = new ArrayList<>();
+        while (placed.size() < chestCount && !candidates.isEmpty()) {
+            ChestSpot spot = candidates.remove(c.random.nextInt(candidates.size()));
+            if (placed.stream().anyMatch(other -> other.distManhattan(spot.pos()) < 3)) {
+                continue;
+            }
+            c.level.setBlock(spot.pos(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, spot.facing()), 2);
+            RandomizableContainerBlockEntity.setLootTable(c.level, c.random, spot.pos(), this.coraline$lootForTier(tier));
+            placed.add(spot.pos());
+        }
+    }
+
+    private void coraline$placeAsh(Ctx c, int floor) {
+        Maze maze = c.mazes.get(floor);
+        int walkY = c.slabY(floor) + SLAB_THICKNESS;
+        BlockState ash = ModRegistry.ASH_BLOCK.get().defaultBlockState();
+        int clusters = c.random.nextInt(2, 5);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int cluster = 0; cluster < clusters; cluster++) {
+            int[] cell = maze.cells.get(c.random.nextInt(maze.cells.size()));
+            int centerX = cell[0] * CELL_PITCH + c.random.nextInt(1, CELL_OPEN_WIDTH + 1);
+            int centerZ = cell[1] * CELL_PITCH + c.random.nextInt(1, CELL_OPEN_WIDTH + 1);
+            int radius = c.random.nextInt(1, 4);
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.abs(dx) + Math.abs(dz) > radius + 1 || c.random.nextFloat() < 0.2F) {
+                        continue;
+                    }
+                    int localX = centerX + dx;
+                    int localZ = centerZ + dz;
+                    int cellX = localX / CELL_PITCH;
+                    int cellZ = localZ / CELL_PITCH;
+                    if (localX < 0 || localX >= SIZE || localZ < 0 || localZ >= SIZE
+                            || this.coraline$tileAt(maze, localX, localZ) != TILE_OPEN
+                            || !this.coraline$isActive(maze, cellX, cellZ)
+                            || maze.floorHoles[localX][localZ]
+                            || this.coraline$isReserved(maze, cellX, cellZ)
+                            || this.coraline$isStairFootprint(maze, localX, localZ)) {
+                        continue;
+                    }
+                    int x = c.minX + localX;
+                    int z = c.minZ + localZ;
+                    BlockPos ashPos = pos.set(x, walkY, z);
+                    if (!c.level.isEmptyBlock(ashPos) || !c.level.getBlockState(ashPos.below()).isSolid()) {
+                        continue;
+                    }
+                    int layers = c.random.nextInt(1, 4);
+                    c.set(ashPos, ash.setValue(AshLayerBlock.LAYERS, layers));
+                }
+            }
         }
     }
 
@@ -846,7 +1197,9 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         Maze maze = c.mazes.get(floor);
         List<int[]> spawnCells = new ArrayList<>();
         for (int[] cell : maze.cells) {
-            if (maze.pit[cell[0]][cell[1]] == PIT_NONE && !maze.roomCell[cell[0]][cell[1]]
+            int localX = cell[0] * CELL_PITCH + 2;
+            int localZ = cell[1] * CELL_PITCH + 2;
+            if (!maze.floorHoles[localX][localZ] && !maze.roomCell[cell[0]][cell[1]]
                     && !this.coraline$isReserved(maze, cell[0], cell[1])) {
                 spawnCells.add(cell);
             }
@@ -854,7 +1207,6 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
 
         int tier = this.coraline$tierForFloor(floor, c.mazes.size());
         int walkY = c.slabY(floor) + SLAB_THICKNESS;
-        // ASSUMPTION: Every level receives one zombie and one skeleton as its baseline guard group.
         for (int guardIndex = 0; guardIndex < 2; guardIndex++) {
             if (spawnCells.isEmpty()) {
                 break;
@@ -863,6 +1215,9 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
             int[] cell = spawnCells.remove(c.random.nextInt(spawnCells.size()));
             BlockPos pos = new BlockPos(c.minX + cell[0] * CELL_PITCH + 2, walkY,
                     c.minZ + cell[1] * CELL_PITCH + 2);
+            if (!c.level.isEmptyBlock(pos)) {
+                continue;
+            }
             Mob guard = skeleton ? EntityType.SKELETON.create(c.level.getLevel()) : EntityType.ZOMBIE.create(c.level.getLevel());
             if (guard == null) {
                 continue;
@@ -951,6 +1306,10 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private boolean coraline$isReserved(Maze maze, int cellX, int cellZ) {
+        if (cellX >= 0 && cellX < GRID && cellZ >= 0 && cellZ < GRID
+                && maze.shaftCells[cellX][cellZ]) {
+            return true;
+        }
         for (StairPlan stair : maze.stairUp) {
             if ((stair.cellX() == cellX && stair.cellZ() == cellZ)
                     || (stair.cellX() + stair.direction().getStepX() == cellX
@@ -961,6 +1320,23 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         for (int[] cell : maze.arrivals) {
             if (cell[0] == cellX && cell[1] == cellZ) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean coraline$isStairFootprint(Maze maze, int lx, int lz) {
+        for (StairPlan stair : maze.stairUp) {
+            int startX = stair.cellX() * CELL_PITCH + 1;
+            int startZ = stair.cellZ() * CELL_PITCH + 1;
+            for (int step = 0; step < LEVEL_PITCH; step++) {
+                for (int width = 0; width < CELL_OPEN_WIDTH; width++) {
+                    int stairX = startX + (stair.direction().getAxis() == Direction.Axis.X ? step : width);
+                    int stairZ = startZ + (stair.direction().getAxis() == Direction.Axis.Z ? step : width);
+                    if (lx == stairX && lz == stairZ) {
+                        return true;
+                    }
+                }
             }
         }
         return false;
@@ -1064,15 +1440,33 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     private record StairPlan(int cellX, int cellZ, Direction direction) {
     }
 
+    private record ShaftPlan(int floor, int cellX, int cellZ) {
+    }
+
+    private record SecretRoomPlan(int floor, int cellX, int cellZ) {
+    }
+
+    private enum RoomType {
+        NORMAL,
+        SECRET,
+        SHAFT
+    }
+
     private static final class Room {
         final int cellX;
         final int cellZ;
+        final RoomType type;
         boolean spawner;
 
         Room(int cellX, int cellZ, boolean spawner) {
+            this(cellX, cellZ, RoomType.NORMAL);
+            this.spawner = spawner;
+        }
+
+        Room(int cellX, int cellZ, RoomType type) {
             this.cellX = cellX;
             this.cellZ = cellZ;
-            this.spawner = spawner;
+            this.type = type;
         }
     }
 
@@ -1081,10 +1475,14 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         final boolean[][] eastOpen = new boolean[GRID][GRID];
         final boolean[][] southOpen = new boolean[GRID][GRID];
         final boolean[][] roomCell = new boolean[GRID][GRID];
-        final int[][] pit = new int[GRID][GRID];
+        final boolean[][] shaftCells = new boolean[GRID][GRID];
+        final boolean[][] floorHoles = new boolean[SIZE][SIZE];
+        int spawnerCellX = -1;
+        int spawnerCellZ = -1;
         final List<int[]> cells = new ArrayList<>();
         final List<Room> rooms = new ArrayList<>();
         final List<StairPlan> stairUp = new ArrayList<>();
+        final List<ShaftPlan> shafts = new ArrayList<>();
         final List<int[]> arrivals = new ArrayList<>();
         final List<int[]> doors = new ArrayList<>();
     }
