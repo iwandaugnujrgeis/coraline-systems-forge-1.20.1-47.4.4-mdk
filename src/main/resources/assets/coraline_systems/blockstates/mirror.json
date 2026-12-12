@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "coraline_systems:block/mirror_ns"
+    },
+    "axis=z": {
+      "model": "coraline_systems:block/mirror_ew"
+    }
+  }
+}

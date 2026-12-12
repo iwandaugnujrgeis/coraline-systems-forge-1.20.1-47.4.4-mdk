@@ -40,6 +40,10 @@ public class CoralineFeatures {
 
             FEATURES.register("labyrinth", () -> new LabyrinthFeature(NoneFeatureConfiguration.CODEC));
 
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> MIRROR_DUNGEON =
+
+            FEATURES.register("mirror_dungeon", () -> new MirrorDungeonFeature(NoneFeatureConfiguration.CODEC));
+
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> BASALT_TOWER =
 
             FEATURES.register("basalt_tower", () -> new BasaltTowerFeature(NoneFeatureConfiguration.CODEC));

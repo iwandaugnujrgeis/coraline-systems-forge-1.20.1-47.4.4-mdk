@@ -126,6 +126,14 @@ public class CoralineBlocks {
 					.sound(SoundType.GLASS))
 	);
 
+	public static final RegistryObject<Block> MIRROR = registerWithoutItem("mirror",
+			() -> new MirrorBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.strength(-1.0F)
+					.sound(SoundType.GLASS))
+	);
+
 	public static final RegistryObject<Block> SUBWOOFER = register("subwoofer",
 			() -> new SubwooferBlock(BlockBehaviour.Properties.of()
 					.strength(3.5F, 12.0F)
@@ -389,6 +397,7 @@ public class CoralineBlocks {
 		ItemBlockRenderTypes.setRenderLayer(WALL_TORCH.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(TORCH.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(STATIC_PORTAL_BLOCK.get(), RenderType.translucent());
+		ItemBlockRenderTypes.setRenderLayer(MIRROR.get(), RenderType.translucent());
 		ItemBlockRenderTypes.setRenderLayer(WHITE_MUSHROOM.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(RADIANT_SAPLING.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(BANANA_FRUIT.get(), RenderType.cutout());

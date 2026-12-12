@@ -1,6 +1,7 @@
 package net.zharok01.coralinesystems.registry;
 
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -27,6 +28,9 @@ public class CoralineEffects {
 
     public static final RegistryObject<MobEffect> CLARITY =
             MOB_EFFECTS.register("clarity", ClarityEffect::new);
+
+    public static final RegistryObject<MobEffect> MIRRORED =
+            MOB_EFFECTS.register("mirrored", () -> new MobEffect(MobEffectCategory.NEUTRAL, 0xA8C8D8) {});
 
     public static void register(IEventBus eventBus) {
         MOB_EFFECTS.register(eventBus);
