@@ -24,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Block.class)
 public abstract class SpawnerDropsMixin {
     @Inject(
-            method = "getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)Ljava/util/List;",
+            method = "m_49869_",
+            remap = false,
             at = @At("HEAD"),
             cancellable = true
     )
@@ -33,7 +34,8 @@ public abstract class SpawnerDropsMixin {
     }
 
     @Inject(
-            method = "getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",
+            method = "m_49874_",
+            remap = false,
             at = @At("HEAD"),
             cancellable = true
     )

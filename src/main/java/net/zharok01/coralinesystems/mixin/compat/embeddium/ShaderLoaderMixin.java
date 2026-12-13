@@ -2,36 +2,40 @@ package net.zharok01.coralinesystems.mixin.compat.embeddium;
 
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Pseudo
 @Mixin(targets = "me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader", remap = false)
 public abstract class ShaderLoaderMixin {
 
+    @Unique
     private static final String FADE_BLOCK = """
             layout(std140) uniform CoralineChunkFadeBlock {
                 vec4 u_CoralineSectionFade[256];
             };
             """;
 
+    @Unique
     private static final String FADE_VARYINGS = """
             flat out float v_CoralineFade;
             out float v_CoralineDistance;
             """;
 
+    @Unique
     private static final String FADE_FRAGMENT_INPUTS = """
             flat in float v_CoralineFade;
             in float v_CoralineDistance;
             uniform float u_CoralineFadeStart;
             uniform float u_CoralineFadeEnd;
+            uniform float u_CoralineFadeEnabled;
             """;
 
+    @Unique
     private static final String FADE_FRAGMENT_CODE = """
                 float coralineFade = v_CoralineFade;
-                if (v_CoralineDistance >= u_CoralineFadeStart) {
+                if (u_CoralineFadeEnabled > 0.5 && v_CoralineDistance >= u_CoralineFadeStart) {
                     coralineFade = min(coralineFade, 1.0 - smoothstep(u_CoralineFadeStart, u_CoralineFadeEnd, v_CoralineDistance));
                 }
                 if (coralineFade < 1.0) {

@@ -8,7 +8,16 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.zharok01.coralinesystems.client.entity.render.monster.AlphaBufferSource;
+import net.zharok01.coralinesystems.client.settings.FadeEffectsSettings;
+import net.zharok01.coralinesystems.client.settings.FadeEffectsStatus;
+import net.zharok01.coralinesystems.entity.EntitySpawnFadeAccess;
+import net.zharok01.coralinesystems.util.interfaces.PigTntDuck;
 
 import javax.annotation.Nonnull;
 import java.util.IdentityHashMap;
@@ -18,7 +27,6 @@ import java.util.WeakHashMap;
 
 public final class EntityFadeClientState {
 
-    // ASSUMPTION: Half a second keeps entity transitions noticeable but brief.
     private static final long FADE_DURATION_NANOS = 500_000_000L;
     private static final long SPAWN_FADE_COMPLETE = Long.MIN_VALUE;
     private static final Map<Entity, Long> SPAWN_FADE_STARTS = new WeakHashMap<>();
@@ -28,13 +36,42 @@ public final class EntityFadeClientState {
     }
 
     public static MultiBufferSource coraline$wrapBuffers(@Nonnull Entity entity, @Nonnull MultiBufferSource buffers) {
-        if (entity instanceof LocalPlayer) {
+        if (FadeEffectsSettings.INSTANCE.get() == FadeEffectsStatus.OFF) {
+            if (!(entity instanceof LocalPlayer)) {
+                SPAWN_FADE_STARTS.put(entity, SPAWN_FADE_COMPLETE);
+            }
+            return buffers;
+        }
+
+        if (entity instanceof ItemEntity itemEntity) {
+            SPAWN_FADE_STARTS.remove(entity);
+            int lifespan = itemEntity.lifespan;
+            int age = itemEntity.getAge();
+            if (lifespan <= 0 || age == -32768) {
+                return buffers;
+            }
+
+            int fadeDuration = Math.max(1, lifespan / 5);
+            float fadeProgress = (age + Minecraft.getInstance().getFrameTime() - (lifespan - fadeDuration))
+                    / (float) fadeDuration;
+            float alpha = 1.0F - Math.max(0.0F, Math.min(1.0F, fadeProgress));
+            return alpha >= 1.0F ? buffers : AlphaBufferSource.coraline$wrapItemBuffers(buffers, alpha);
+        }
+
+        if (entity instanceof LocalPlayer || entity instanceof Projectile || entity instanceof Boat
+                || entity instanceof AbstractMinecart) {
+            SPAWN_FADE_STARTS.remove(entity);
             return buffers;
         }
 
         RemovedEntity removed = REMOVED_ENTITIES.get(entity);
         if (removed != null) {
             return new AlphaBufferSource(buffers, coraline$removedAlpha(removed));
+        }
+
+        if (((EntitySpawnFadeAccess) entity).coraline$isSpawnFadeSuppressed()) {
+            SPAWN_FADE_STARTS.put(entity, SPAWN_FADE_COMPLETE);
+            return buffers;
         }
 
         long now = System.nanoTime();
@@ -56,7 +93,14 @@ public final class EntityFadeClientState {
     }
 
     public static void coraline$captureRemoval(ClientLevel level, Entity entity) {
-        if (entity instanceof LocalPlayer || Minecraft.getInstance().level != level) {
+        if (FadeEffectsSettings.INSTANCE.get() == FadeEffectsStatus.OFF
+                || entity instanceof LocalPlayer || entity instanceof ItemEntity || entity instanceof Projectile
+                || entity instanceof Boat || entity instanceof AbstractMinecart
+                || (entity instanceof Creeper creeper && creeper.getSwellDir() > 0
+                && creeper.getSwelling(Minecraft.getInstance().getFrameTime()) >= 1.0F)
+                || (entity instanceof PigTntDuck pigTnt && pigTnt.coraline$isTntPrimed())
+                || Minecraft.getInstance().level != level) {
+            SPAWN_FADE_STARTS.remove(entity);
             return;
         }
 
@@ -79,6 +123,11 @@ public final class EntityFadeClientState {
 
     @SuppressWarnings("null")
     public static void coraline$renderRemovedEntities(@Nonnull PoseStack poseStack, Camera camera) {
+        if (FadeEffectsSettings.INSTANCE.get() == FadeEffectsStatus.OFF) {
+            REMOVED_ENTITIES.clear();
+            return;
+        }
+
         if (REMOVED_ENTITIES.isEmpty()) {
             return;
         }

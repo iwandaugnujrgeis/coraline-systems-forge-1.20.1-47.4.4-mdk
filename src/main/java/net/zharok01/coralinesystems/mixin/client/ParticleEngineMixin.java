@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.zharok01.coralinesystems.client.entity.render.monster.AlphaBufferSource;
 import net.zharok01.coralinesystems.client.particle.ParticleFadeClientState;
+import net.zharok01.coralinesystems.client.settings.FadeEffectsSettings;
+import net.zharok01.coralinesystems.client.settings.FadeEffectsStatus;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,6 +41,10 @@ public class ParticleEngineMixin {
     private VertexConsumer coraline$fadeParticleOut(@Nonnull VertexConsumer buffer,
                                                      @Local(name = "particle") Particle particle,
                                                      @Local(argsOnly = true) float partialTick) {
+        if (FadeEffectsSettings.INSTANCE.get() == FadeEffectsStatus.OFF) {
+            return buffer;
+        }
+
         float alpha = ParticleFadeClientState.coraline$getFadeAlpha(particle, partialTick);
         if (alpha >= 1.0F) {
             return buffer;

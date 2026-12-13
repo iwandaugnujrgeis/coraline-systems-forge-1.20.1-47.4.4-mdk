@@ -1,13 +1,13 @@
 package net.zharok01.coralinesystems.client.particle;
 
 import net.minecraft.client.particle.Particle;
+import net.zharok01.coralinesystems.mixin.accessor.ParticleFadeAccess;
 
 public final class ParticleFadeClientState {
 
     private ParticleFadeClientState() {
     }
 
-    // ASSUMPTION: Fading during the final 20% keeps short-lived particles visible when they first appear.
     public static float coraline$getFadeAlpha(Particle particle, float partialTick) {
         ParticleFadeAccess access = (ParticleFadeAccess) particle;
         int lifetime = access.coraline$getLifetime();

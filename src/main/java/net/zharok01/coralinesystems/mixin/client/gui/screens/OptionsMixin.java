@@ -9,6 +9,7 @@ import net.minecraft.client.Options;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.zharok01.coralinesystems.client.settings.FadeEffectsSettings;
 import net.zharok01.coralinesystems.client.audio.MusicFrequencySettings;
 import net.zharok01.coralinesystems.util.helper.TextBackgroundHelper;
 import org.spongepowered.asm.mixin.Final;
@@ -41,6 +42,7 @@ public class OptionsMixin {
 	@Inject(method = "processOptions", at = @At("TAIL"))
 	private void coraline$processMusicFrequency(Options.FieldAccess accessor, CallbackInfo ci) {
 		accessor.process("coralineMusicFrequency", MusicFrequencySettings.INSTANCE);
+		accessor.process("coralineFadeEffects", FadeEffectsSettings.INSTANCE);
 	}
 
 	@Redirect(

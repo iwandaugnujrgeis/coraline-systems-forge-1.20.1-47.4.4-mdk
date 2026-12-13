@@ -1,8 +1,10 @@
 package net.zharok01.coralinesystems.client.entity.render.monster;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.inventory.InventoryMenu;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -19,6 +21,20 @@ public class AlphaBufferSource implements MultiBufferSource {
 
     public static @Nonnull VertexConsumer coraline$wrapConsumer(VertexConsumer delegate, float alpha) {
         return new AlphaConsumer(delegate, alpha);
+    }
+
+    @SuppressWarnings("null")
+    public static MultiBufferSource coraline$wrapItemBuffers(MultiBufferSource delegate, float alpha) {
+        return renderType -> {
+            RenderType fadeRenderType = renderType;
+            if (renderType.format() == DefaultVertexFormat.BLOCK) {
+                fadeRenderType = RenderType.translucent();
+            } else if (renderType.format() == DefaultVertexFormat.NEW_ENTITY) {
+                fadeRenderType = RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
+            }
+
+            return coraline$wrapConsumer(delegate.getBuffer(fadeRenderType), alpha);
+        };
     }
 
     @Override
