@@ -6,7 +6,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
@@ -28,6 +30,12 @@ public class CatMixin implements CatEyeFadeAccess {
 
     @Unique private float coraline$eyeFade;
     @Unique private float coraline$prevEyeFade;
+
+    @Inject(method = "registerGoals", at = @At("TAIL"))
+    private void coraline$targetCreepers(CallbackInfo ci) {
+        Cat cat = (Cat) (Object) this;
+        cat.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(cat, Creeper.class, true));
+    }
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void coraline$tickEyeFade(CallbackInfo ci) {
