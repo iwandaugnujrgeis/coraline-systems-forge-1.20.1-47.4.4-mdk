@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -52,8 +53,11 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
     private static final int SLAB_THICKNESS = 2;
     private static final int OPEN_HEIGHT = 4;
     private static final int STAIR_HEADROOM = OPEN_HEIGHT;
-    private static final int DITHER_CELL_SIZE = 3;
     private static final int LEVEL_PITCH = SLAB_THICKNESS + OPEN_HEIGHT;
+    private static final int GRADIENT_SOLID_HEIGHT = 6;
+    private static final int GRADIENT_BAND_HEIGHT = 14;
+    private static final float GRADIENT_DRIP_DEPTH = 8.0F;
+    private static final int PLATE_TIER = 2;
     private static final int MIN_FLOORS = 6;
     private static final int MAX_FLOORS = 10;
     private static final int MIN_BUILT_FLOORS = 3;
@@ -207,7 +211,7 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
             Maze maze = mazes.get(floor);
             int tier = this.coraline$tierForFloor(floor, mazes.size());
             for (Room room : maze.rooms) {
-                this.coraline$furnishRoom(c, room, c.slabY(floor) + SLAB_THICKNESS,
+                this.coraline$furnishRoom(c, maze, room, c.slabY(floor) + SLAB_THICKNESS,
                         tier);
             }
             if (maze.spawnerCellX >= 0) {
@@ -579,7 +583,7 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                             c.set(pos.set(startX + dx, y, startZ + dz), AIR);
                         }
                     }
-                    BlockState wall = this.coraline$floorMaterial(c, shaft.floor(), startX - 1, y, startZ - 1);
+                    BlockState wall = this.coraline$floorMaterial(c, startX - 1, y, startZ - 1);
                     for (int offset = 0; offset < SHAFT_OPENING_SIZE; offset++) {
                         c.set(pos.set(startX - 1, y, startZ + offset), wall);
                         c.set(pos.set(startX + SHAFT_OPENING_SIZE, y, startZ + offset), wall);
@@ -782,12 +786,12 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                 int z = c.minZ + lz;
 
                 for (int layer = 0; layer < SLAB_THICKNESS; layer++) {
-                    c.set(pos.set(x, slabY + layer, z), this.coraline$floorMaterial(c, floor, x, slabY + layer, z));
+                    c.set(pos.set(x, slabY + layer, z), this.coraline$floorMaterial(c, x, slabY + layer, z));
                 }
 
                 if (above == null || this.coraline$tileAt(above, lx, lz) == TILE_NONE) {
                     c.set(pos.set(x, roofY, z), random.nextFloat() >= roofDecay
-                            ? this.coraline$floorMaterial(c, floor, x, roofY, z) : AIR);
+                            ? this.coraline$floorMaterial(c, x, roofY, z) : AIR);
                 }
 
                 if (tile == TILE_OPEN) {
@@ -809,7 +813,7 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                     if (door && dy < 2) {
                         c.set(pos, AIR);
                     } else if (dy < height) {
-                        c.set(pos, this.coraline$floorMaterial(c, floor, x, openStartY + dy, z));
+                        c.set(pos, this.coraline$floorMaterial(c, x, openStartY + dy, z));
                     } else if (dy == height && height < OPEN_HEIGHT) {
                         c.set(pos, AIR);
                     } else {
@@ -837,28 +841,21 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
-    private float coraline$basaltChance(int floor) {
-        return switch (floor) {
-            case 0 -> 1.0F;
-            case 1 -> 0.75F;
-            case 2 -> 0.4F;
-            case 3 -> 0.15F;
-            default -> 0.0F;
-        };
+    private boolean coraline$isBasaltMaterial(Ctx c, int x, int y, int z) {
+        float drip = this.coraline$noise(x, Integer.MAX_VALUE, z);
+        float height = y - c.slabY0 + GRADIENT_DRIP_DEPTH * drip * drip * drip;
+        float polishedChance = Mth.clamp((height - GRADIENT_SOLID_HEIGHT) / GRADIENT_BAND_HEIGHT, 0.0F, 1.0F);
+        return this.coraline$noise(x, y, z) >= polishedChance;
     }
 
-    private boolean coraline$isBasaltMaterial(int floor, int x, int y, int z) {
-        int cellX = Math.floorDiv(x, DITHER_CELL_SIZE);
-        int cellY = Math.floorDiv(y, DITHER_CELL_SIZE);
-        int cellZ = Math.floorDiv(z, DITHER_CELL_SIZE);
-        long hash = cellX * 0x9E3779B97F4A7C15L;
-        hash ^= cellY * 0xC2B2AE3D27D4EB4FL;
-        hash ^= cellZ * 0x165667B19E3779F9L;
+    private float coraline$noise(int x, int y, int z) {
+        long hash = x * 0x9E3779B97F4A7C15L;
+        hash ^= y * 0xC2B2AE3D27D4EB4FL;
+        hash ^= z * 0x165667B19E3779F9L;
         hash = (hash ^ (hash >>> 30)) * 0xBF58476D1CE4E5B9L;
         hash = (hash ^ (hash >>> 27)) * 0x94D049BB133111EBL;
         hash ^= hash >>> 31;
-        float noise = (hash >>> 40) / (float) (1L << 24);
-        return noise < this.coraline$basaltChance(floor);
+        return (hash >>> 40) / (float) (1L << 24);
     }
 
     private void coraline$buildFoundation(Ctx c) {
@@ -909,8 +906,8 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private BlockState coraline$floorMaterial(Ctx c, int floor, int x, int y, int z) {
-        return this.coraline$isBasaltMaterial(floor, x, y, z) ? c.basalt : c.brick;
+    private BlockState coraline$floorMaterial(Ctx c, int x, int y, int z) {
+        return this.coraline$isBasaltMaterial(c, x, y, z) ? c.basalt : c.brick;
     }
 
     private ItemStack[] coraline$randomArmorSet(RandomSource random, int tier) {
@@ -920,12 +917,6 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         for (int piece = 0; piece < armorPieces; piece++) {
             int slot = availableSlots.remove(random.nextInt(availableSlots.size()));
             Item item = switch (tier) {
-                case 0 -> switch (slot) {
-                    case 0 -> Items.CHAINMAIL_BOOTS;
-                    case 1 -> Items.CHAINMAIL_LEGGINGS;
-                    case 2 -> Items.CHAINMAIL_CHESTPLATE;
-                    default -> Items.CHAINMAIL_HELMET;
-                };
                 case 1 -> switch (slot) {
                     case 0 -> RediscoveredItems.studded_boots;
                     case 1 -> RediscoveredItems.studded_leggings;
@@ -956,9 +947,20 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         }
         entity.put("ArmorItems", armorItems);
 
+        if (tier >= PLATE_TIER) {
+            ListTag armorDropChances = new ListTag();
+            for (int slot = 0; slot < 4; slot++) {
+                armorDropChances.add(FloatTag.valueOf(0.0F));
+            }
+            entity.put("ArmorDropChances", armorDropChances);
+        }
+
         ListTag handItems = new ListTag();
-        ItemStack mainHand = mob == EntityType.ZOMBIE && random.nextFloat() < 0.65F
-                ? new ItemStack(Items.IRON_SWORD) : ItemStack.EMPTY;
+        // ASSUMPTION: a spawner entity tag with extra data skips finalizeSpawn, so skeletons must be handed their bow here.
+        // I suspect this could be better implemented if I inspect the BaseSpawner Vanilla source class.
+        ItemStack mainHand = mob == EntityType.ZOMBIE
+                ? (random.nextFloat() < 0.65F ? new ItemStack(Items.IRON_SWORD) : ItemStack.EMPTY)
+                : new ItemStack(Items.BOW);
         handItems.add(mainHand.save(new CompoundTag()));
         handItems.add(new CompoundTag());
         entity.put("HandItems", handItems);
@@ -977,7 +979,9 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         if (c.level.getBlockEntity(pos) instanceof SpawnerBlockEntity spawner) {
             EntityType<?> mob = c.random.nextBoolean() ? EntityType.ZOMBIE : EntityType.SKELETON;
             spawner.setEntityId(mob, c.random);
-            this.coraline$configureArmoredSpawner(pos, spawner, mob, tier, c.random);
+            if (tier > 0) {
+                this.coraline$configureArmoredSpawner(pos, spawner, mob, tier, c.random);
+            }
             return true;
         }
         return false;
@@ -1019,9 +1023,9 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     for (int supportY = walkY; supportY < stepY; supportY++) {
                         c.set(pos.set(x, supportY, z),
-                                this.coraline$floorMaterial(c, floor, x, supportY, z));
+                                this.coraline$floorMaterial(c, x, supportY, z));
                     }
-                    BlockState stairState = this.coraline$isBasaltMaterial(floor, x, stepY, z)
+                    BlockState stairState = this.coraline$isBasaltMaterial(c, x, stepY, z)
                             ? c.basaltStair : c.stair;
                     c.set(pos.set(x, stepY, z), stairState.setValue(StairBlock.FACING, direction));
                 }
@@ -1047,7 +1051,7 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private void coraline$furnishRoom(Ctx c, Room room, int walkY, int tier) {
+    private void coraline$furnishRoom(Ctx c, Maze maze, Room room, int walkY, int tier) {
         WorldGenLevel level = c.level;
         RandomSource random = c.random;
         if (room.type == RoomType.SHAFT) {
@@ -1056,26 +1060,34 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
         int startX = c.minX + room.cellX * CELL_PITCH + 1;
         int startZ = c.minZ + room.cellZ * CELL_PITCH + 1;
 
-        int chestCount = room.type == RoomType.SECRET ? 1 : 2;
+        int chestCount = room.type == RoomType.SECRET ? 1 : room.spawner ? random.nextInt(2, 4) : 2;
         if (room.spawner) {
             BlockPos center = new BlockPos(startX + ROOM_CENTER_OFFSET, walkY, startZ + ROOM_CENTER_OFFSET);
-            if (this.coraline$placeSpawner(c, center, tier)) {
-                chestCount = 1;
-            }
+            this.coraline$placeSpawner(c, center, tier);
         }
 
         List<ChestSpot> spots = new ArrayList<>();
-        for (int i = 0; i <= ROOM_CORNER_OFFSET; i++) {
-            for (int j = 0; j <= ROOM_CORNER_OFFSET; j++) {
-                if (i != 0 && i != ROOM_CORNER_OFFSET && j != 0 && j != ROOM_CORNER_OFFSET) {
-                    continue;
+        if (!room.spawner) {
+            for (int i = 0; i <= ROOM_CORNER_OFFSET; i++) {
+                for (int j = 0; j <= ROOM_CORNER_OFFSET; j++) {
+                    if (i != 0 && i != ROOM_CORNER_OFFSET && j != 0 && j != ROOM_CORNER_OFFSET) {
+                        continue;
+                    }
+                    BlockPos spot = new BlockPos(startX + i, walkY, startZ + j);
+                    if (!level.isEmptyBlock(spot) || !level.getBlockState(spot.below()).isSolid()) {
+                        continue;
+                    }
+                    this.coraline$addChestSpots(c, maze, spot, spots);
                 }
-                BlockPos spot = new BlockPos(startX + i, walkY, startZ + j);
-                if (!level.isEmptyBlock(spot) || !level.getBlockState(spot.below()).isSolid()) {
-                    continue;
-                }
-                for (Direction wallSide : Direction.Plane.HORIZONTAL) {
-                    if (level.getBlockState(spot.relative(wallSide)).isSolid()) {
+            }
+        }
+        if (room.spawner) {
+            for (Direction wallSide : List.of(Direction.WEST, Direction.EAST)) {
+                int chestX = wallSide == Direction.WEST ? startX : startX + ROOM_CORNER_OFFSET;
+                for (int zOffset : List.of(2, 4)) {
+                    BlockPos spot = new BlockPos(chestX, walkY, startZ + zOffset);
+                    if (level.isEmptyBlock(spot) && level.getBlockState(spot.below()).isSolid()
+                            && spots.stream().noneMatch(existing -> existing.pos().equals(spot))) {
                         spots.add(new ChestSpot(spot, wallSide.getOpposite()));
                     }
                 }
@@ -1088,10 +1100,29 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
             if (placed.stream().anyMatch(other -> other.distManhattan(spot.pos()) < 2)) {
                 continue;
             }
+            BlockPos wallPos = spot.pos().relative(spot.facing().getOpposite());
+            if (room.spawner && !level.getBlockState(wallPos).isSolid()) {
+                c.set(wallPos, c.brick);
+            }
             level.setBlock(spot.pos(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, spot.facing()), 2);
             ResourceLocation lootTable = room.type == RoomType.SECRET ? SECRET_ROOM_LOOT : this.coraline$lootForTier(tier);
             RandomizableContainerBlockEntity.setLootTable(level, random, spot.pos(), lootTable);
             placed.add(spot.pos());
+        }
+    }
+
+    private void coraline$addChestSpots(Ctx c, Maze maze, BlockPos spot, List<ChestSpot> spots) {
+        int localX = spot.getX() - c.minX;
+        int localZ = spot.getZ() - c.minZ;
+        boolean cellInterior = localX % CELL_PITCH != 0 && localZ % CELL_PITCH != 0;
+        for (Direction wallSide : Direction.Plane.HORIZONTAL) {
+            BlockPos wall = spot.relative(wallSide);
+            if (cellInterior
+                    && this.coraline$tileAt(maze, localX + wallSide.getStepX(), localZ + wallSide.getStepZ()) == TILE_WALL
+                    && c.level.getBlockState(wall).isSolid()
+                    && c.level.getBlockState(wall.above()).isSolid()) {
+                spots.add(new ChestSpot(spot, wallSide.getOpposite()));
+            }
         }
     }
 
@@ -1128,11 +1159,7 @@ public class BasaltTowerFeature extends Feature<NoneFeatureConfiguration> {
                 if (!c.level.isEmptyBlock(pos) || !c.level.getBlockState(pos.below()).isSolid()) {
                     continue;
                 }
-                for (Direction wallSide : Direction.Plane.HORIZONTAL) {
-                    if (c.level.getBlockState(pos.relative(wallSide)).isSolid()) {
-                        candidates.add(new ChestSpot(pos, wallSide.getOpposite()));
-                    }
-                }
+                this.coraline$addChestSpots(c, maze, pos, candidates);
             }
         }
 

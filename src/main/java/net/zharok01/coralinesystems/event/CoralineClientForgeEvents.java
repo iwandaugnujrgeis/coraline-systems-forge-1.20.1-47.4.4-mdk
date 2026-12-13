@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -38,7 +39,7 @@ public class CoralineClientForgeEvents {
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
         Entity entity = event.getEntity();
-        if (entity.hasCustomName()) {
+        if (!(entity instanceof Player) && entity.hasCustomName()) {
             event.setResult(Event.Result.ALLOW);
         }
     }

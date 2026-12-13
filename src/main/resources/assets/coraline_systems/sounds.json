@@ -271,6 +271,13 @@
     ],
     "subtitle": "coraline_systems.sound.subtitle.static_portal_ambient"
   },
+  "mirror_portal_ambient": {
+    "category": "neutral",
+    "sounds": [
+      "coraline_systems:random/mirror1"
+    ],
+    "subtitle": "coraline_systems.sound.subtitle.mirror_portal_ambient"
+  },
   "static_portal_open": {
     "category": "neutral",
     "sounds": [

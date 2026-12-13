@@ -2,6 +2,7 @@ package net.zharok01.coralinesystems.worldgen.feature;
 
 import com.legacy.rediscovered.registry.RediscoveredBlocks;
 import com.mojang.serialization.Codec;
+import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -56,8 +57,8 @@ public class LabyrinthFeature extends Feature<NoneFeatureConfiguration> {
     private static final int BOTTOM_SAFETY_MARGIN = 5;
     private static final int SURFACE_COVER = 4;
     private static final int COVER_SAMPLE_STEP = 11;
-    private static final float MAX_AIR_FRACTION = 0.25F;
-    private static final float MAX_SLAB_AIR_FRACTION = 0.2F;
+    private static final float MAX_AIR_FRACTION = 0.4F;
+    private static final float MAX_SLAB_AIR_FRACTION = 0.3F;
 
     private static final int MIN_ACTIVE_CELLS = 45;
     private static final int MAX_ACTIVE_CELLS = 70;
@@ -104,7 +105,7 @@ public class LabyrinthFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(@Nonnull FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
         BlockPos origin = context.origin();
