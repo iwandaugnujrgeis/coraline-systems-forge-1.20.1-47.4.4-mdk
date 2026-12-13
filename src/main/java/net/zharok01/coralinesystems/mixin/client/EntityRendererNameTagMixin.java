@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.ForgeHooksClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -18,6 +19,9 @@ public abstract class EntityRendererNameTagMixin {
     @Unique
     private static final int SEE_THROUGH_TEXT_ALPHA = 0x80;
 
+    @Unique
+    private static final float NAME_TAG_SCALE_MULTIPLIER = 1.2F;
+
     @Redirect(
             method = "renderNameTag",
             at = @At(
@@ -26,9 +30,26 @@ public abstract class EntityRendererNameTagMixin {
                     remap = false
             )
     )
-    private boolean coraline$extendLivingNameTagDistance(Entity entity, double squareDistance) {
+    private boolean coraline$allowCustomNameTagAtAnyDistance(Entity entity, double squareDistance) {
+        if (!(entity instanceof Player) && entity.hasCustomName()) {
+            return true;
+        }
+
         double adjustedSquareDistance = entity instanceof LivingEntity ? squareDistance * 0.25D : squareDistance;
         return ForgeHooksClient.isNameplateInRenderDistance(entity, adjustedSquareDistance);
+    }
+
+    @ModifyArgs(
+            method = "renderNameTag",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V"
+            )
+    )
+    private void coraline$increaseNameTagScale(Args args) {
+        args.set(0, (float) args.get(0) * NAME_TAG_SCALE_MULTIPLIER);
+        args.set(1, (float) args.get(1) * NAME_TAG_SCALE_MULTIPLIER);
+        args.set(2, (float) args.get(2) * NAME_TAG_SCALE_MULTIPLIER);
     }
 
     @ModifyArgs(
