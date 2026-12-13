@@ -167,6 +167,7 @@ public final class CoralineBannedMobs {
             "spawn:sunfish",
             "spawn:tuna",
             "spelunkery:dust_bunny",
+            "supplementaries:red_merchant",
             "upgrade_aquatic:flare",
             "upgrade_aquatic:great_thrasher",
             "upgrade_aquatic:jellyfish",
