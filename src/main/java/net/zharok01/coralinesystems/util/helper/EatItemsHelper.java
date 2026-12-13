@@ -31,6 +31,10 @@ public class EatItemsHelper {
     private static void coraline$consumeOne(Mob mob, ItemEntity target) {
         ItemStack eaten = target.getItem();
 
+        if (!mob.level().isClientSide() && AnimalPersistenceHelper.coraline$shouldPersist(mob)) {
+            mob.setPersistenceRequired();
+        }
+
         if (mob.level() instanceof ServerLevel serverLevel) {
             double x = mob.getX();
             double y = mob.getY() + mob.getBbHeight() * 0.75D;

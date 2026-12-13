@@ -21,6 +21,8 @@ public class AlexsMobsGoalSwapHandler {
 
         if (event.getEntity() instanceof EntityGrizzlyBear bear) {
             swapGrizzlyBearGoals(bear);
+        } else if (event.getEntity() instanceof EntityCaiman caiman) {
+            caiman.goalSelector.addGoal(7, new CaimanEatItemsGoal(caiman));
         } else if (event.getEntity() instanceof EntityBlueJay blueJay) {
             swapBlueJayGoals(blueJay);
         } else if (event.getEntity() instanceof EntityRaccoon raccoon) {

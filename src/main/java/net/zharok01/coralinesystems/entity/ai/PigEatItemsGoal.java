@@ -3,6 +3,7 @@ package net.zharok01.coralinesystems.entity.ai;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.zharok01.coralinesystems.registry.CoralineSounds;
 import net.zharok01.coralinesystems.registry.CoralineTags;
 import net.zharok01.coralinesystems.util.helper.EatItemsHelper;
@@ -36,7 +37,7 @@ public class PigEatItemsGoal extends Goal {
         List<ItemEntity> items = this.pig.level().getEntitiesOfClass(
                 ItemEntity.class,
                 this.pig.getBoundingBox().inflate(8.0D),
-                item -> item.getItem().is(CoralineTags.PIG_FOOD_DROPPED));
+                item -> !item.getItem().is(Items.TNT) && item.getItem().is(CoralineTags.PIG_FOOD_DROPPED));
 
         if (items.isEmpty()) return false;
 
