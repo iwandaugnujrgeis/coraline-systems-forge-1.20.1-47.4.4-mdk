@@ -9,37 +9,4 @@ public interface BoatAccessor {
 
     @Accessor("status")
     Boat.Status coraline$getStatus();
-
-    @Accessor("status")
-    void coraline$setStatus(Boat.Status status);
-
-    @Accessor("oldStatus")
-    Boat.Status coraline$getOldStatus();
-
-    @Accessor("waterLevel")
-    double coraline$getWaterLevel();
-
-    @Accessor("waterLevel")
-    void coraline$setWaterLevel(double waterLevel);
-
-    @Accessor("lastYd")
-    void coraline$setLastYd(double lastYd);
-
-    @Accessor("invFriction")
-    float coraline$getInvFriction();
-
-    @Accessor("invFriction")
-    void coraline$setInvFriction(float invFriction);
-
-    @Accessor("landFriction")
-    float coraline$getLandFriction();
-
-    @Accessor("landFriction")
-    void coraline$setLandFriction(float landFriction);
-
-    @Accessor("deltaRotation")
-    float coraline$getDeltaRotation();
-
-    @Accessor("deltaRotation")
-    void coraline$setDeltaRotation(float deltaRotation);
 }

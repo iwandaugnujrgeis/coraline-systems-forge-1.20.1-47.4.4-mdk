@@ -125,11 +125,6 @@ public class CoralineItems {
 			() -> new OrbItem(new Item.Properties().stacksTo(64))
 	);
 
-	public static final RegistryObject<Item> OBSIDIAN_BOAT = REGISTRY.register(
-			"obsidian_boat",
-			ObsidianBoatItem::new
-	);
-
 	public static final RegistryObject<Item> TEA_LEAVES = register("tea_leaves",
 			() -> new Item(new Item.Properties().stacksTo(16)
 			));

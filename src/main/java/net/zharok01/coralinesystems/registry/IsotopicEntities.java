@@ -70,13 +70,6 @@ public class IsotopicEntities {
     public static final RegistryObject<EntityType<ThrownStick>> THROWN_STICK =
             thrownItem("thrown_stick", ThrownStick::new);
 
-    public static final RegistryObject<EntityType<ObsidianBoatEntity>> OBSIDIAN_BOAT =
-            ENTITY_TYPES.register("obsidian_boat", () -> EntityType.Builder.<ObsidianBoatEntity>of(ObsidianBoatEntity::new, MobCategory.MISC)
-                    .sized(1.375F, 0.5625F)
-                    .clientTrackingRange(10)
-                    .fireImmune()
-                    .build("obsidian_boat"));
-
     private static <T extends Entity> RegistryObject<EntityType<T>> thrownItem(String id, EntityType.EntityFactory<T> factory) {
         return ENTITY_TYPES.register(id, () -> EntityType.Builder.of(factory, MobCategory.MISC)
                 .sized(0.25F, 0.25F)

@@ -3,7 +3,6 @@ package net.zharok01.coralinesystems.event;
 import net.mcreator.sweetygarden.init.SweetyGardenModBlocks;
 import net.mcreator.sweetygarden.init.SweetyGardenModItems;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.model.BoatModel;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -20,7 +19,6 @@ import net.zharok01.coralinesystems.block.CentrifugeRenderer;
 import net.zharok01.coralinesystems.block.TesseractBlockEntityRenderer;
 import net.zharok01.coralinesystems.client.color.CoralineBlockColors;
 import net.zharok01.coralinesystems.client.color.CoralineItemColors;
-import net.zharok01.coralinesystems.client.entity.render.ObsidianBoatRenderer;
 import net.zharok01.coralinesystems.client.entity.render.brume.BrumeRenderer;
 import net.zharok01.coralinesystems.client.entity.render.cryptid.CryptidModel;
 import net.zharok01.coralinesystems.client.entity.render.cryptid.CryptidRenderer;
@@ -85,7 +83,6 @@ public class CoralineClientModEvents {
         event.registerEntityRenderer(IsotopicEntities.THROWN_CAIMAN_EGG.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.THROWN_DIMENSIONAL_SHARD.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.THROWN_TURTLE_EGG.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.OBSIDIAN_BOAT.get(), ObsidianBoatRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.STAR.get(), StarRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.THROWN_STICK.get(), ThrownItemRenderer::new);
 
@@ -96,7 +93,6 @@ public class CoralineClientModEvents {
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CoralineModelLayers.ORB_LAYER, OrbModel::createBodyLayer);
-        event.registerLayerDefinition(CoralineModelLayers.OBSIDIAN_BOAT_LAYER, BoatModel::createBodyModel);
         event.registerLayerDefinition(CoralineModelLayers.CRYPTID, CryptidModel::createBodyLayer);
     }
 
