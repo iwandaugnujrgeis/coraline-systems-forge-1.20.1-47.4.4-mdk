@@ -39,7 +39,7 @@ public final class MirrorDungeon {
     private static final float MOSSY_CHANCE = 0.3F;
     private static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     @SuppressWarnings("removal") private static final ResourceLocation ACCENT_BRICKS_ID = new ResourceLocation("kubejs", "smooth_stone_bricks");
-    @SuppressWarnings("removal") private static final ResourceLocation ROOM_LOOT = new ResourceLocation("gamma", "dungeon_loot");
+    @SuppressWarnings("removal") private static final ResourceLocation ROOM_LOOT = new ResourceLocation("gamma", "chests/dungeon_loot");
 
     private final WorldGenLevel level;
     private final BlockPos center;
@@ -81,7 +81,7 @@ public final class MirrorDungeon {
         int lengthZ = this.random.nextInt(1, MAX_ARM_LENGTH + 1);
 
         List<Room> rooms = new ArrayList<>();
-        rooms.add(new Room(Direction.UP, 0, false));
+        rooms.add(new Room(BlockPos.ZERO, null, false));
         for (Direction arm : Direction.values()) {
             int length = switch (arm.getAxis()) {
                 case X -> lengthX;
@@ -89,15 +89,39 @@ public final class MirrorDungeon {
                 default -> lengthZ;
             };
             for (int step = 1; step <= length; step++) {
-                rooms.add(new Room(arm, step, step == length));
+                BlockPos offset = new BlockPos(
+                        arm.getStepX() * step * ROOM_PITCH,
+                        arm.getStepY() * step * LEVEL_PITCH,
+                        arm.getStepZ() * step * ROOM_PITCH);
+                rooms.add(new Room(offset, arm, step == length));
             }
+        }
+
+        boolean upwardOnPositiveArms = this.random.nextBoolean();
+        int mainRoomCount = rooms.size();
+        for (int roomIndex = 1; roomIndex < mainRoomCount; roomIndex++) {
+            Room room = rooms.get(roomIndex);
+            Direction arm = room.parentDirection();
+            if (!room.vault() || arm.getAxis() == Direction.Axis.Y) {
+                continue;
+            }
+
+            boolean positiveArm = arm == Direction.EAST || arm == Direction.SOUTH;
+            Direction verticalArm = positiveArm == upwardOnPositiveArms ? Direction.UP : Direction.DOWN;
+            BlockPos verticalOffset = room.offset().relative(verticalArm, LEVEL_PITCH);
+            rooms.add(new Room(verticalOffset, verticalArm, false));
+
+            Direction sideArm = arm.getAxis() == Direction.Axis.X
+                    ? (this.random.nextBoolean() ? Direction.NORTH : Direction.SOUTH)
+                    : (this.random.nextBoolean() ? Direction.EAST : Direction.WEST);
+            rooms.add(new Room(verticalOffset.relative(sideArm, ROOM_PITCH), sideArm, true));
         }
 
         for (Room room : rooms) {
             this.coraline$shell(room);
         }
         for (Room room : rooms) {
-            BlockPos offset = room.coraline$offset();
+            BlockPos offset = room.offset();
             for (int dx = -ROOM_RADIUS; dx <= ROOM_RADIUS; dx++) {
                 for (int dy = 0; dy < ROOM_HEIGHT; dy++) {
                     for (int dz = -ROOM_RADIUS; dz <= ROOM_RADIUS; dz++) {
@@ -108,10 +132,10 @@ public final class MirrorDungeon {
         }
 
         for (Room room : rooms) {
-            if (room.step() == 0) {
+            if (room.parentDirection() == null) {
                 continue;
             }
-            if (room.arm().getAxis() == Direction.Axis.Y) {
+            if (room.parentDirection().getAxis() == Direction.Axis.Y) {
                 this.coraline$ladders(room);
             } else {
                 this.coraline$doorway(room);
@@ -125,7 +149,7 @@ public final class MirrorDungeon {
     }
 
     private void coraline$shell(Room room) {
-        BlockPos offset = room.coraline$offset();
+        BlockPos offset = room.offset();
         for (int dx = -ROOM_RADIUS - WALL_LAYER; dx <= ROOM_RADIUS + WALL_LAYER; dx++) {
             for (int dy = -WALL_LAYER; dy < ROOM_HEIGHT + WALL_LAYER; dy++) {
                 for (int dz = -ROOM_RADIUS - WALL_LAYER; dz <= ROOM_RADIUS + WALL_LAYER; dz++) {
@@ -136,9 +160,9 @@ public final class MirrorDungeon {
     }
 
     private void coraline$doorway(Room room) {
-        BlockPos offset = room.coraline$offset();
-        Direction back = room.arm().getOpposite();
-        Direction side = room.arm().getClockWise();
+        BlockPos offset = room.offset();
+        Direction back = room.parentDirection().getOpposite();
+        Direction side = room.parentDirection().getClockWise();
         for (int depth = ROOM_RADIUS + 1; depth <= ROOM_RADIUS + 2; depth++) {
             for (int lateral = -DOOR_HALF_WIDTH; lateral <= DOOR_HALF_WIDTH; lateral++) {
                 for (int dy = 0; dy < DOOR_HEIGHT; dy++) {
@@ -150,13 +174,14 @@ public final class MirrorDungeon {
     }
 
     private void coraline$ladders(Room room) {
-        int lowerY = room.coraline$offset().getY() - (room.arm() == Direction.UP ? LEVEL_PITCH : 0);
+        BlockPos offset = room.offset();
+        int lowerY = offset.getY() - (room.parentDirection() == Direction.UP ? LEVEL_PITCH : 0);
         for (int cornerX = -ROOM_RADIUS; cornerX <= ROOM_RADIUS; cornerX += ROOM_RADIUS * 2) {
             for (int cornerZ = -ROOM_RADIUS; cornerZ <= ROOM_RADIUS; cornerZ += ROOM_RADIUS * 2) {
                 BlockState ladder = Blocks.LADDER.defaultBlockState()
                         .setValue(LadderBlock.FACING, cornerX > 0 ? Direction.WEST : Direction.EAST);
                 for (int dy = 0; dy < LEVEL_PITCH; dy++) {
-                    BlockPos rung = new BlockPos(cornerX, lowerY + dy, cornerZ);
+                    BlockPos rung = new BlockPos(offset.getX() + cornerX, lowerY + dy, offset.getZ() + cornerZ);
                     this.coraline$set(rung.offset(Integer.signum(cornerX), 0, 0), this.coraline$brick(), false);
                     this.coraline$set(rung, ladder, false);
                 }
@@ -165,7 +190,7 @@ public final class MirrorDungeon {
     }
 
     private void coraline$furnishVault(Room room) {
-        BlockPos offset = room.coraline$offset();
+        BlockPos offset = room.offset();
         this.pos.set(
                 this.center.getX() + offset.getX() * this.signX,
                 this.center.getY() + offset.getY(),
@@ -263,13 +288,5 @@ public final class MirrorDungeon {
         this.level.setBlock(this.pos, oriented, PLACE_FLAGS);
     }
 
-    private record Room(Direction arm, int step, boolean vault) {
-
-        private BlockPos coraline$offset() {
-            return new BlockPos(
-                    this.arm.getStepX() * this.step * ROOM_PITCH,
-                    this.arm.getStepY() * this.step * LEVEL_PITCH,
-                    this.arm.getStepZ() * this.step * ROOM_PITCH);
-        }
-    }
+    private record Room(BlockPos offset, Direction parentDirection, boolean vault) {}
 }
