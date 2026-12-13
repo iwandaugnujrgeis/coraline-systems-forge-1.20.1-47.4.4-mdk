@@ -33,6 +33,7 @@ public class TimeAccelerationManager {
 
     private final Map<GlobalPos, TimeAccelerationSession> activeSessions = new LinkedHashMap<>();
     private final CentrifugeAccelerationData savedData;
+    private long extraTicksThisTick;
 
     public TimeAccelerationManager(ServerLevel level) {
         this.savedData = CentrifugeAccelerationData.get(level);
@@ -67,6 +68,10 @@ public class TimeAccelerationManager {
         return !activeSessions.isEmpty();
     }
 
+    public long getExtraTicksThisTick() {
+        return extraTicksThisTick;
+    }
+
     public Set<GlobalPos> getActivePositions() {
         return java.util.Collections.unmodifiableSet(activeSessions.keySet());
     }
@@ -83,6 +88,7 @@ public class TimeAccelerationManager {
 
     public void tick(ServerLevel level) {
         long extraTicks = computeExtraTicks();
+        extraTicksThisTick = extraTicks;
         if (extraTicks > 0) {
             level.setDayTime(level.getDayTime() + extraTicks);
         }
