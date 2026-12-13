@@ -131,6 +131,7 @@ public class CoralineBlocks {
 					.noCollission()
 					.noOcclusion()
 					.strength(-1.0F)
+					.lightLevel(state -> 10)
 					.sound(SoundType.GLASS))
 	);
 

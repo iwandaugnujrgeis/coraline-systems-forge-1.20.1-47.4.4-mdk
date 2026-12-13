@@ -54,6 +54,7 @@ public class CoralineSounds {
     public static final RegistryObject<SoundEvent> LEAVES_PLACE = createSoundEvent("leaves_place");
     public static final RegistryObject<SoundEvent> LEAVES_STEP = createSoundEvent("leaves_step");
     public static final RegistryObject<SoundEvent> MINESHAFT_SPOOK = createSoundEvent("mineshaft_spook");
+    public static final RegistryObject<SoundEvent> MIRROR_PORTAL_AMBIENT = createSoundEvent("mirror_portal_ambient");
     public static final RegistryObject<SoundEvent> MONSTER_DEATH = createSoundEvent("monster_death");
     public static final RegistryObject<SoundEvent> MONSTER_DEMATERIALIZE = createSoundEvent("monster_dematerialize");
     public static final RegistryObject<SoundEvent> MONSTER_HURT = createSoundEvent("monster_hurt");

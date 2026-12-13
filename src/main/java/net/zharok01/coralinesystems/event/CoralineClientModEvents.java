@@ -33,7 +33,7 @@ import net.zharok01.coralinesystems.client.entity.render.star.StarRenderer;
 import net.zharok01.coralinesystems.client.gui.ContainerBlockScreen;
 import net.zharok01.coralinesystems.client.model.BrewingCauldronGeometry;
 import net.zharok01.coralinesystems.client.particle.*;
-import net.zharok01.coralinesystems.event.static_portal.StaticPortalOverlay;
+import net.zharok01.coralinesystems.event.static_portal.CoralinePortalOverlays;
 import net.zharok01.coralinesystems.mixin.accessor.BiomeColorsAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.EntityAccessor;
 import net.zharok01.coralinesystems.registry.*;
@@ -67,7 +67,7 @@ public class CoralineClientModEvents {
             CauldronFizzParticle.TYPE = CoralineParticles.CAULDRON_FIZZ.get();
 
             CoralineBlocks.registerRenderLayers();
-            StaticPortalOverlay.init();
+            CoralinePortalOverlays.init();
             MenuScreens.register(CoralineMenuTypes.CONTAINER_BLOCK.get(), ContainerBlockScreen::new);
         });
     }
@@ -114,6 +114,7 @@ public class CoralineClientModEvents {
         event.registerSpriteSet(CoralineParticles.CAULDRON_FIZZ.get(), CauldronFizzParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.BLOOD_DROPLET.get(), BloodDropletParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.DARK_SMOKE.get(), DarkSmokeParticle.Provider::new);
+        event.registerSpriteSet(CoralineParticles.MIRROR_PORTAL.get(), MirrorPortalParticle.Provider::new);
         event.registerSpecial(CoralineParticles.SHARD_BURST.get(), new ShardBurstParticle.Factory());
 
         event.registerSpriteSet(ParticleTypes.DAMAGE_INDICATOR, spriteSet -> (type, level, x, y, z, xSpeed, ySpeed, zSpeed) -> {

@@ -8,8 +8,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.zharok01.coralinesystems.block.MirrorBlock;
 import net.zharok01.coralinesystems.entity.projectile.ThrownDimensionalShard;
 import net.zharok01.coralinesystems.registry.*;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,11 +24,11 @@ import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Set;
 
-@Mixin(NetherPortalBlock.class)
-public class NetherPortalCorruptionMixin {
+@Mixin(MirrorBlock.class)
+public class MirrorPortalCorruptionMixin {
 
     @Inject(at = @At("HEAD"), method = "entityInside", cancellable = true)
-    private void onEntityInside(BlockState state, Level level, BlockPos pos, Entity entity, CallbackInfo info) {
+    private void coraline$onEntityInside(BlockState state, Level level, BlockPos pos, Entity entity, CallbackInfo info) {
         if (!level.isClientSide()) {
             boolean isTriggeringShard = false;
             Entity owner = null;
@@ -54,7 +55,7 @@ public class NetherPortalCorruptionMixin {
 
                 entity.discard();
 
-                coraline$corruptPortal(level, pos, state.getValue(NetherPortalBlock.AXIS));
+                coraline$corruptPortal(level, pos, state.getValue(BlockStateProperties.HORIZONTAL_AXIS));
                 info.cancel();
             }
         }
@@ -74,7 +75,7 @@ public class NetherPortalCorruptionMixin {
             visited.add(current);
 
             BlockState currentState = level.getBlockState(current);
-            if (currentState.getBlock() instanceof NetherPortalBlock) {
+            if (currentState.getBlock() instanceof MirrorBlock) {
                 portalBlocks.add(current);
                 coraline$addNeighbors(queue, current);
             }
@@ -82,7 +83,7 @@ public class NetherPortalCorruptionMixin {
 
         BlockState staticPortal = CoralineBlocks.STATIC_PORTAL_BLOCK.get()
                 .defaultBlockState()
-                .setValue(NetherPortalBlock.AXIS, axis);
+                .setValue(BlockStateProperties.HORIZONTAL_AXIS, axis);
         for (BlockPos p : portalBlocks) {
             level.setBlock(p, staticPortal, 2);
         }

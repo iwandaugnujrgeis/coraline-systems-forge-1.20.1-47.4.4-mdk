@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/nether_portal_ns",
   "textures": {
-    "particle": "coraline_systems:block/static_portal",
-    "portal": "coraline_systems:block/static_portal"
+    "particle": "coraline_systems:block/mirror",
+    "portal": "coraline_systems:block/mirror"
   }
 }

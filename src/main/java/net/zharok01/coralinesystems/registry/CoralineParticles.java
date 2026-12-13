@@ -43,6 +43,9 @@ public class CoralineParticles {
     public static final RegistryObject<SimpleParticleType> STAR_SPARKLE =
             PARTICLE_TYPES.register("star_sparkle", () -> new SimpleParticleType(false));
 
+    public static final RegistryObject<SimpleParticleType> MIRROR_PORTAL =
+            PARTICLE_TYPES.register("mirror_portal", () -> new SimpleParticleType(false));
+
     public static final RegistryObject<SimpleParticleType> DARK_SMOKE =
             PARTICLE_TYPES.register("dark_smoke", () -> new SimpleParticleType(false));
 

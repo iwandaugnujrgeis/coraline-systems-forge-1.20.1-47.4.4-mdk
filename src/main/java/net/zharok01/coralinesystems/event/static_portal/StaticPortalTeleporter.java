@@ -8,8 +8,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.zharok01.coralinesystems.registry.CoralineBlocks;
@@ -260,7 +260,7 @@ public class StaticPortalTeleporter {
 
     private static Direction.Axis getPortalAxis(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.hasProperty(NetherPortalBlock.AXIS)) return state.getValue(NetherPortalBlock.AXIS);
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) return state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
         return Direction.Axis.X;
     }
 
@@ -368,7 +368,7 @@ public class StaticPortalTeleporter {
         BlockPos base = site.base();
         BlockState portalState = CoralineBlocks.STATIC_PORTAL_BLOCK.get()
                 .defaultBlockState()
-                .setValue(NetherPortalBlock.AXIS, axis);
+                .setValue(BlockStateProperties.HORIZONTAL_AXIS, axis);
         BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState();
 
         if (site.carve()) {
