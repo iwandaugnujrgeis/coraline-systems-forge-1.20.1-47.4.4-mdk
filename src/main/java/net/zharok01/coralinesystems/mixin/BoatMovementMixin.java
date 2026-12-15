@@ -1,0 +1,117 @@
+package net.zharok01.coralinesystems.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Boat.class)
+public abstract class BoatMovementMixin {
+
+    @Unique private static final float BOAT_SPEED_SCALE = 0.85F;
+    @Unique private static final double MINIMUM_BREAK_SPEED = 0.15D;
+    @Unique private static final double COLLISION_PROBE_DISTANCE = 0.01D;
+
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.04F))
+    private float coraline$slowForwardThrust(float thrust) {
+        return thrust * BOAT_SPEED_SCALE;
+    }
+
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005F, ordinal = 0))
+    private float coraline$slowSteeringThrust(float thrust) {
+        return thrust * BOAT_SPEED_SCALE;
+    }
+
+    @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.005F, ordinal = 1))
+    private float coraline$slowReverseThrust(float thrust) {
+        return thrust * BOAT_SPEED_SCALE;
+    }
+
+    @Inject(method = "getMaxPassengers", at = @At("RETURN"), cancellable = true)
+    private void coraline$limitPassengers(CallbackInfoReturnable<Integer> callbackInfo) {
+        callbackInfo.setReturnValue(1);
+    }
+
+    @WrapOperation(
+            method = "tick",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/vehicle/Boat;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"
+            )
+    )
+    @SuppressWarnings("null")
+    private void coraline$breakOnFastFullBlockImpact(
+            Boat boat,
+            MoverType moverType,
+            Vec3 movement,
+            Operation<Void> original
+    ) {
+        original.call(boat, moverType, movement);
+        if (boat.level().isClientSide || !boat.horizontalCollision
+                || Math.hypot(movement.x, movement.z) <= MINIMUM_BREAK_SPEED
+                || !coraline$hasFullBlockImpact(boat, movement)) {
+            return;
+        }
+
+        boat.kill();
+        if (boat.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+            for (int plankIndex = 0; plankIndex < 3; plankIndex++) {
+                boat.spawnAtLocation(boat.getVariant().getPlanks());
+            }
+            for (int stickIndex = 0; stickIndex < 2; stickIndex++) {
+                boat.spawnAtLocation(Items.STICK);
+            }
+        }
+    }
+
+    @Unique
+    @SuppressWarnings("null")
+    private static boolean coraline$hasFullBlockImpact(Boat boat, Vec3 movement) {
+        AABB impactBounds = boat.getBoundingBox().move(
+                Math.signum(movement.x) * COLLISION_PROBE_DISTANCE,
+                0.0D,
+                Math.signum(movement.z) * COLLISION_PROBE_DISTANCE
+        );
+        BlockPos min = BlockPos.containing(impactBounds.minX, impactBounds.minY, impactBounds.minZ);
+        BlockPos max = BlockPos.containing(
+                Math.nextDown(impactBounds.maxX),
+                Math.nextDown(impactBounds.maxY),
+                Math.nextDown(impactBounds.maxZ)
+        );
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    pos.set(x, y, z);
+                    BlockState state = boat.level().getBlockState(pos);
+                    if (state.is(Blocks.LILY_PAD) || !state.isCollisionShapeFullBlock(boat.level(), pos)) {
+                        continue;
+                    }
+
+                    AABB blockBounds = state.getCollisionShape(boat.level(), pos).bounds()
+                            .move(x, y, z);
+                    if (impactBounds.intersects(blockBounds)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+}
