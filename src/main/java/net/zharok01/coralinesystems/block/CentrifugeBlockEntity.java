@@ -1,6 +1,5 @@
 package net.zharok01.coralinesystems.block;
 
-import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockSource;
 import net.minecraft.core.Direction;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.zharok01.coralinesystems.event.CentrifugeEvent;
 import net.zharok01.coralinesystems.item.OrbItem;
@@ -28,18 +26,7 @@ import net.zharok01.coralinesystems.registry.CoralineTriggers;
 import net.zharok01.coralinesystems.event.time.TimeAccelerationManager;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
-import java.util.List;
-
 public class CentrifugeBlockEntity extends BlockEntity {
-
-    private static final int BLOCKS_CHECK_PER_TICK = 10;
-
-    private static final float[] DEFAULT_BEAM_COLOR = { 1.0f, 1.0f, 1.0f };
-
-    List<BeamSection> beamSections = Lists.newArrayList();
-    private List<BeamSection> checkingBeamSections = Lists.newArrayList();
-    private int lastCheckY;
 
     public CentrifugeBlockEntity(BlockPos pos, BlockState state) {
         super(CoralineBlockEntities.CENTRIFUGE.get(), pos, state);
@@ -70,81 +57,13 @@ public class CentrifugeBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, CentrifugeBlockEntity be) {
         if (!state.getValue(CentrifugeBlock.ACTIVATED)) {
-            if (!be.beamSections.isEmpty()) {
-                be.beamSections = Lists.newArrayList();
-                if (!level.isClientSide()) {
-                    level.sendBlockUpdated(pos, state, state, 3);
-                }
-            }
             return;
         }
 
-        tickBeamScan(level, pos, be);
-
-        if (!level.isClientSide() && level.getGameTime() % 80L == 0L && !be.beamSections.isEmpty()) {
+        if (!level.isClientSide() && level.getGameTime() % 80L == 0L) {
             level.playSound(null, pos,
                     SoundEvents.BEACON_AMBIENT,
                     SoundSource.BLOCKS, 1.0f, 1.0f);
-        }
-    }
-
-    private static void tickBeamScan(Level level, BlockPos pos, CentrifugeBlockEntity be) {
-        int x = pos.getX();
-        int y = pos.getY();
-        int z = pos.getZ();
-
-        BlockPos scanPos;
-        if (be.lastCheckY < y) {
-            scanPos = pos;
-            be.checkingBeamSections = Lists.newArrayList();
-            be.lastCheckY = y - 1;
-        } else {
-            scanPos = new BlockPos(x, be.lastCheckY + 1, z);
-        }
-
-        BeamSection currentSection = be.checkingBeamSections.isEmpty()
-                ? null
-                : be.checkingBeamSections.get(be.checkingBeamSections.size() - 1);
-
-        int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-
-        for (int i = 0; i < BLOCKS_CHECK_PER_TICK && scanPos.getY() <= surfaceY; i++) {
-            BlockState scannedState = level.getBlockState(scanPos);
-            float[] color = scannedState.getBeaconColorMultiplier(level, scanPos, pos);
-
-            if (color != null) {
-                if (currentSection == null) {
-                    currentSection = new BeamSection(color);
-                    be.checkingBeamSections.add(currentSection);
-                } else if (Arrays.equals(color, currentSection.color)) {
-                    currentSection.increaseHeight();
-                } else {
-                    currentSection = new BeamSection(new float[]{
-                            (currentSection.color[0] + color[0]) / 2.0f,
-                            (currentSection.color[1] + color[1]) / 2.0f,
-                            (currentSection.color[2] + color[2]) / 2.0f
-                    });
-                    be.checkingBeamSections.add(currentSection);
-                }
-            } else {
-                if (currentSection == null) {
-                    currentSection = new BeamSection(DEFAULT_BEAM_COLOR);
-                    be.checkingBeamSections.add(currentSection);
-                } else {
-                    currentSection.increaseHeight();
-                }
-            }
-
-            scanPos = scanPos.above();
-            be.lastCheckY++;
-        }
-
-        if (be.lastCheckY >= surfaceY) {
-            be.lastCheckY = level.getMinBuildHeight() - 1;
-            be.beamSections = be.checkingBeamSections;
-            if (!level.isClientSide()) {
-                level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
-            }
         }
     }
 
@@ -161,24 +80,6 @@ public class CentrifugeBlockEntity extends BlockEntity {
     @Override
     public AABB getRenderBoundingBox() {
         return INFINITE_EXTENT_AABB;
-    }
-
-    public static class BeamSection {
-        final float[] color;
-        private int height;
-
-        public BeamSection(float[] color) {
-            this.color = color;
-            this.height = 1;
-        }
-
-        void increaseHeight() { this.height++; }
-        public float[] getColor() { return color; }
-        public int getHeight() { return height; }
-    }
-
-    public List<BeamSection> getBeamSections() {
-        return beamSections;
     }
 
     public boolean tryActivate(Player player, InteractionHand hand) {
@@ -235,9 +136,6 @@ public class CentrifugeBlockEntity extends BlockEntity {
 
         boolean started = manager.startSession((ServerLevel) level, worldPosition);
         if (!started) return false;
-
-        lastCheckY = level.getMinBuildHeight() - 1;
-
         level.playSound(null, worldPosition,
                 SoundEvents.BEACON_ACTIVATE,
                 SoundSource.BLOCKS, 1.0f, 1.0f);

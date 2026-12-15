@@ -30,7 +30,7 @@ import java.util.*;
 public abstract class AdvancementTabMixin {
 
     @Unique private static final int MIN_HOP = 2;
-    @Unique private static final int OUTLET_DEPTH = 3;
+    @Unique private static final int OUTLET_DEPTH = 2;
 
     @Unique private static final int WIDGET_SPAN = 28;
     @Unique private static final int VIEW_WIDTH = 234;

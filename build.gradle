@@ -76,6 +76,7 @@ dependencies {
     implementation("maven.modrinth:kFU5UCQz:JEwaLMli") // Picture Mode
     implementation("maven.modrinth:U9sJOFmJ:B9fN8ZSq") // Atmospheric
     implementation("maven.modrinth:QIuqlb7g:BH77zhu1") // Sweety Garden
+    implementation("maven.modrinth:nmDcB62a:bN1zN6sT") // ModernFix
 }
 
 
