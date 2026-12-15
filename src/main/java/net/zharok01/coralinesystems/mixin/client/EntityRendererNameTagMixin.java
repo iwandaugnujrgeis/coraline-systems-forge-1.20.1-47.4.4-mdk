@@ -6,6 +6,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.zharok01.coralinesystems.registry.CoralineEffects;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -46,8 +48,11 @@ public abstract class EntityRendererNameTagMixin {
                     target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V"
             )
     )
-    private void coraline$increaseNameTagScale(Args args) {
-        args.set(0, (float) args.get(0) * NAME_TAG_SCALE_MULTIPLIER);
+    private void coraline$increaseNameTagScale(Args args, @Local(argsOnly = true) Entity entity) {
+        boolean mirrored = entity instanceof LivingEntity livingEntity
+                && livingEntity.hasEffect(CoralineEffects.MIRRORED.get());
+        float horizontalScale = NAME_TAG_SCALE_MULTIPLIER * (mirrored ? -1.0F : 1.0F);
+        args.set(0, (float) args.get(0) * horizontalScale);
         args.set(1, (float) args.get(1) * NAME_TAG_SCALE_MULTIPLIER);
         args.set(2, (float) args.get(2) * NAME_TAG_SCALE_MULTIPLIER);
     }

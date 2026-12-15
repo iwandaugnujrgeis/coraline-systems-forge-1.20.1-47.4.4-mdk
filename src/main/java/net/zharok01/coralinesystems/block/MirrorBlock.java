@@ -3,12 +3,14 @@ package net.zharok01.coralinesystems.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -23,14 +25,21 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.zharok01.coralinesystems.entity.projectile.ThrownDimensionalShard;
 import net.zharok01.coralinesystems.event.static_portal.MirrorPortalManager;
 import net.zharok01.coralinesystems.registry.CoralineBlocks;
 import net.zharok01.coralinesystems.registry.CoralineEffects;
+import net.zharok01.coralinesystems.registry.CoralineItems;
 import net.zharok01.coralinesystems.registry.CoralineParticles;
 import net.zharok01.coralinesystems.registry.CoralineSounds;
+import net.zharok01.coralinesystems.registry.CoralineStats;
+import net.zharok01.coralinesystems.registry.CoralineTriggers;
 import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeon;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Queue;
 import java.util.Set;
 
 @SuppressWarnings("deprecation")
@@ -59,6 +68,9 @@ public class MirrorBlock extends Block implements LiquidBlockContainer {
 
     @Override
     public void entityInside(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull Entity entity) {
+        if (!level.isClientSide() && coraline$corruptWithShard(level, pos, state, entity)) {
+            return;
+        }
         if (entity instanceof Player player) {
             if (player.canChangeDimensions()) {
                 MirrorPortalManager.setInPortal(player, pos.immutable(), state.getValue(BlockStateProperties.HORIZONTAL_AXIS));
@@ -71,6 +83,51 @@ public class MirrorBlock extends Block implements LiquidBlockContainer {
                 entity.setPortalCooldown(PORTAL_COOLDOWN_TICKS);
             }
         }
+    }
+
+    private static boolean coraline$corruptWithShard(Level level, BlockPos pos, BlockState state, Entity entity) {
+        Entity owner;
+        if (entity instanceof ItemEntity itemEntity && itemEntity.getItem().is(CoralineItems.DIMENSIONAL_SHARD.get())) {
+            owner = itemEntity.getOwner();
+        } else if (entity instanceof ThrownDimensionalShard thrownShard) {
+            owner = thrownShard.getOwner();
+        } else {
+            return false;
+        }
+
+        if (owner instanceof ServerPlayer player) {
+            CoralineTriggers.CORRUPT_PORTAL.trigger(player);
+            player.awardStat(CoralineStats.PORTALS_CORRUPTED.get());
+        }
+
+        level.playSound(null, pos, CoralineSounds.STATIC_PORTAL_OPEN.get(), SoundSource.BLOCKS, 2.0F, 0.2F);
+        entity.discard();
+
+        Set<BlockPos> portalBlocks = new HashSet<>();
+        Set<BlockPos> visited = new HashSet<>();
+        Queue<BlockPos> queue = new ArrayDeque<>();
+        queue.add(pos.immutable());
+        while (!queue.isEmpty()) {
+            BlockPos current = queue.remove();
+            if (!visited.add(current) || !level.getBlockState(current).is(CoralineBlocks.MIRROR.get())) {
+                continue;
+            }
+            portalBlocks.add(current);
+            queue.add(current.above());
+            queue.add(current.below());
+            queue.add(current.north());
+            queue.add(current.south());
+            queue.add(current.east());
+            queue.add(current.west());
+        }
+
+        BlockState staticPortal = CoralineBlocks.STATIC_PORTAL_BLOCK.get()
+                .defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_AXIS, state.getValue(BlockStateProperties.HORIZONTAL_AXIS));
+        for (BlockPos portalPos : portalBlocks) {
+            level.setBlock(portalPos, staticPortal, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+        return true;
     }
 
     public static boolean coraline$teleportToReflection(Entity entity, ServerLevel level, BlockPos contactPos, Direction.Axis portalAxis) {

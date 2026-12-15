@@ -37,9 +37,11 @@ public final class MirrorDungeon {
     private static final int DOOR_HEIGHT = 3;
 
     private static final float MOSSY_CHANCE = 0.3F;
+    private static final float COBWEB_CHANCE = 0.05F;
     private static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     @SuppressWarnings("removal") private static final ResourceLocation ACCENT_BRICKS_ID = new ResourceLocation("kubejs", "smooth_stone_bricks");
     @SuppressWarnings("removal") private static final ResourceLocation ROOM_LOOT = new ResourceLocation("gamma", "chests/dungeon_loot");
+    private static final BlockState COBWEB = Blocks.COBWEB.defaultBlockState();
 
     private final WorldGenLevel level;
     private final BlockPos center;
@@ -132,6 +134,10 @@ public final class MirrorDungeon {
         }
 
         for (Room room : rooms) {
+            this.coraline$decorateRoom(room);
+        }
+
+        for (Room room : rooms) {
             if (room.parentDirection() == null) {
                 continue;
             }
@@ -146,6 +152,27 @@ public final class MirrorDungeon {
         }
 
         this.coraline$mirrorFrame(reflectionAxis);
+    }
+
+    private void coraline$decorateRoom(Room room) {
+        BlockPos offset = room.offset();
+        int ceilingY = offset.getY() + ROOM_HEIGHT - 1;
+        for (int dx = -ROOM_RADIUS; dx <= ROOM_RADIUS; dx++) {
+            for (int dz = -ROOM_RADIUS; dz <= ROOM_RADIUS; dz++) {
+                if (this.random.nextFloat() >= COBWEB_CHANCE) {
+                    continue;
+                }
+
+                BlockPos webOffset = new BlockPos(offset.getX() + dx, ceilingY, offset.getZ() + dz);
+                this.pos.set(
+                        this.center.getX() + webOffset.getX() * this.signX,
+                        this.center.getY() + webOffset.getY(),
+                        this.center.getZ() + webOffset.getZ() * this.signZ);
+                if (this.level.isEmptyBlock(this.pos) && this.level.getBlockState(this.pos.above()).isSolid()) {
+                    this.coraline$set(webOffset, COBWEB, false);
+                }
+            }
+        }
     }
 
     private void coraline$shell(Room room) {
@@ -191,17 +218,6 @@ public final class MirrorDungeon {
 
     private void coraline$furnishVault(Room room) {
         BlockPos offset = room.offset();
-        this.pos.set(
-                this.center.getX() + offset.getX() * this.signX,
-                this.center.getY() + offset.getY(),
-                this.center.getZ() + offset.getZ() * this.signZ);
-        if (this.level.isEmptyBlock(this.pos) && this.level.getBlockState(this.pos.below()).isSolid()) {
-            this.coraline$set(offset, Blocks.SPAWNER.defaultBlockState(), false);
-            if (this.level.getBlockEntity(this.pos) instanceof SpawnerBlockEntity spawner) {
-                spawner.setEntityId(DungeonHooks.getRandomDungeonMob(this.random), this.random);
-            }
-        }
-
         for (int chestAttempt = 0; chestAttempt < 2; chestAttempt++) {
             for (int candidateAttempt = 0; candidateAttempt < 3; candidateAttempt++) {
                 int x = this.random.nextInt(ROOM_RADIUS * 2 + 1) - ROOM_RADIUS;
@@ -229,6 +245,17 @@ public final class MirrorDungeon {
                 }
             }
         }
+
+        this.pos.set(
+                this.center.getX() + offset.getX() * this.signX,
+                this.center.getY() + offset.getY(),
+                this.center.getZ() + offset.getZ() * this.signZ);
+        if (this.level.isEmptyBlock(this.pos) && this.level.getBlockState(this.pos.below()).isSolid()) {
+            this.coraline$set(offset, Blocks.SPAWNER.defaultBlockState(), false);
+            if (this.level.getBlockEntity(this.pos) instanceof SpawnerBlockEntity spawner) {
+                spawner.setEntityId(DungeonHooks.getRandomDungeonMob(this.random), this.random);
+            }
+        }
     }
 
     private void coraline$chest(BlockPos offset, Direction facing) {
@@ -236,7 +263,12 @@ public final class MirrorDungeon {
                 this.center.getX() + offset.getX() * this.signX,
                 this.center.getY() + offset.getY(),
                 this.center.getZ() + offset.getZ() * this.signZ);
-        this.coraline$set(offset, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing), false);
+        Direction localFacing = facing;
+        if ((this.signX < 0 && facing.getAxis() == Direction.Axis.X)
+                || (this.signZ < 0 && facing.getAxis() == Direction.Axis.Z)) {
+            localFacing = facing.getOpposite();
+        }
+        this.coraline$set(offset, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, localFacing), false);
         if (this.level.getBlockEntity(this.pos) instanceof RandomizableContainerBlockEntity) {
             RandomizableContainerBlockEntity.setLootTable(this.level, this.random, this.pos.immutable(), ROOM_LOOT);
         }
