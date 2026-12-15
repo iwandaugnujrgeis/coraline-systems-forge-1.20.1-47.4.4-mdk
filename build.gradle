@@ -76,7 +76,6 @@ dependencies {
     implementation("maven.modrinth:kFU5UCQz:JEwaLMli") // Picture Mode
     implementation("maven.modrinth:U9sJOFmJ:B9fN8ZSq") // Atmospheric
     implementation("maven.modrinth:QIuqlb7g:BH77zhu1") // Sweety Garden
-    implementation("maven.modrinth:AnwjJqpe:S8C75b7H") // Old Boats
 }
 
 

@@ -91,6 +91,8 @@
     "client.gui.screens.loading.ProgressScreenMixin",
     "client.gui.screens.loading.ReceivingLevelScreenMixin",
     "compat.CitadelItemstackRendererMixin",
+    "compat.embeddium.FluidRendererMixin",
+    "compat.embeddium.PortalBlockRendererMixin",
     "compat.embeddium.ShaderLoaderMixin",
     "compat.friendsandfoes.MoobloomMixin",
     "compat.nostalgic_tweaks.ScreenDisconnectMixin",
