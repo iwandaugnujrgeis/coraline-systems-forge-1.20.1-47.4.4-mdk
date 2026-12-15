@@ -6,11 +6,10 @@ import me.jellysquid.mods.sodium.client.model.light.LightMode;
 import net.minecraft.world.level.block.state.BlockState;
 import net.zharok01.coralinesystems.registry.CoralineBlocks;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
 
-@Pseudo
-@Mixin(targets = "me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer", remap = false)
+@Mixin(value = BlockRenderer.class, remap = false)
 public abstract class PortalBlockRendererMixin {
 
     @ModifyReturnValue(method = "getLightingMode", at = @At("RETURN"), remap = false)

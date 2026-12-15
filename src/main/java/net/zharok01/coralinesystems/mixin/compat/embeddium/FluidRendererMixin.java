@@ -5,12 +5,11 @@ import me.jellysquid.mods.sodium.client.model.light.LightMode;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.FluidState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.FluidRenderer;
 
-@Pseudo
-@Mixin(targets = "me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.FluidRenderer", remap = false)
+@Mixin(value = FluidRenderer.class, remap = false)
 public abstract class FluidRendererMixin {
 
     @ModifyArg(
@@ -23,6 +22,7 @@ public abstract class FluidRendererMixin {
             index = 0,
             remap = false
     )
+    @SuppressWarnings("null")
     private LightMode coraline$enableSmoothWaterLighting(
             LightMode lightMode,
             @Local(argsOnly = true) FluidState fluidState
