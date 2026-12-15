@@ -1,0 +1,15 @@
+{
+  "type": "coraline_systems:beach",
+  "config": {
+    "block": {
+      "Name": "minecraft:gravel"
+    },
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 8,
+        "max_inclusive": 14
+      }
+    }
+  }
+}

@@ -12,4 +12,7 @@ public interface ChunkProviderNoiseAccessor {
 
     @Accessor("noiseResolutionVertical")
     int coraline$getNoiseResolutionVertical();
+
+    @Accessor("noiseResolutionHorizontal")
+    int coraline$getNoiseResolutionHorizontal();
 }
