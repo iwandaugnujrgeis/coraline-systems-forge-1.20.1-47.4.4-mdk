@@ -110,6 +110,7 @@ public class CoralineClientModEvents {
         event.registerSpriteSet(CoralineParticles.CAULDRON_FIZZ.get(), CauldronFizzParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.BLOOD_DROPLET.get(), BloodDropletParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.DARK_SMOKE.get(), DarkSmokeParticle.Provider::new);
+        event.registerSpriteSet(CoralineParticles.VOID_AURA.get(), VoidAuraParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.MIRROR_PORTAL.get(), MirrorPortalParticle.Provider::new);
         event.registerSpecial(CoralineParticles.SHARD_BURST.get(), new ShardBurstParticle.Factory());
 
