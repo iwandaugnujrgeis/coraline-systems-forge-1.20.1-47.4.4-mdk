@@ -3,9 +3,11 @@ package net.zharok01.coralinesystems.worldgen;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import mod.bluestaggo.modernerbeta.api.level.chunk.ChunkProviderForcedHeight;
 import mod.bluestaggo.modernerbeta.api.level.chunk.ChunkProviderNoise;
 import mod.bluestaggo.modernerbeta.api.level.chunk.noise.NoiseSampler;
+import mod.bluestaggo.modernerbeta.util.noise.SimplexNoise;
 import mod.bluestaggo.modernerbeta.level.biome.provider.fractal.ExtendedBiomeId;
 import net.zharok01.coralinesystems.mixin.accessor.ChunkProviderNoiseAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.ChunkProviderSeedAccessor;
@@ -22,7 +24,17 @@ public final class RiverTerrainContext {
     private static final double BANK_RISE_PER_BLOCK = 1.0;
     private static final double BANK_EDGE_SMOOTHING = 4.0;
     private static final double DISTANCE_SMOOTHING_BIAS = 2.0;
+    private static final double RIVERBED_NOISE_AMPLITUDE = 1.5;
+    private static final double RIVERBED_NOISE_SCALE = 0.025;
+    private static final double RIVERBED_DETAIL_NOISE_SCALE = 0.06;
+    private static final double SHORE_ROUGHNESS_AMPLITUDE = 2.5;
+    private static final double SHORE_NOISE_SCALE = 0.035;
+    private static final double SHORE_DETAIL_NOISE_SCALE = 0.08;
+    private static final double SHORE_ROUGHNESS_FADE_START = 2.0;
+    private static final double SHORE_ROUGHNESS_FADE_END = 12.0;
     private static final double DENSITY_SCALE = 8.0;
+    private static final long RIVERBED_NOISE_SEED_SALT = 0x6A09E667F3BCC909L;
+    private static final long SHORE_NOISE_SEED_SALT = 0xBB67AE8584CAA73BL;
     private static final ThreadLocal<SampleState> SAMPLE_STATE =
             ThreadLocal.withInitial(SampleState::new);
 
@@ -52,6 +64,8 @@ public final class RiverTerrainContext {
             state.chunkX = chunkX;
             state.chunkZ = chunkZ;
             state.worldSeed = worldSeed;
+            state.riverbedNoise = new SimplexNoise(new Random(worldSeed ^ RIVERBED_NOISE_SEED_SALT));
+            state.shoreNoise = new SimplexNoise(new Random(worldSeed ^ SHORE_NOISE_SEED_SALT));
         }
 
         state.noiseSampler = noiseSampler;
@@ -147,8 +161,29 @@ public final class RiverTerrainContext {
                 - coraline$smootherstep(0.0, BANK_FADE_DISTANCE, outsideDistance);
         double smoothedRise = outsideDistance
                 * coraline$smootherstep(0.0, BANK_EDGE_SMOOTHING, outsideDistance);
-        state.targetSurfaceY[cacheIndex] = bedY + smoothedRise * BANK_RISE_PER_BLOCK;
+        double bedNoiseWeight = coraline$smootherstep(-2.0, 2.0, signedDistance);
+        double bedVariation = coraline$riverbedVariation(state, blockX, blockZ);
+        state.targetSurfaceY[cacheIndex] = bedY
+                + smoothedRise * BANK_RISE_PER_BLOCK
+                + bedVariation * bedNoiseWeight;
         state.calculated[cacheIndex] = true;
+    }
+
+    private static double coraline$riverbedVariation(SampleState state, int blockX, int blockZ) {
+        double broadNoise = state.riverbedNoise.sample(
+                blockX,
+                blockZ,
+                RIVERBED_NOISE_SCALE,
+                RIVERBED_NOISE_SCALE
+        );
+        double detailNoise = state.riverbedNoise.sample(
+                blockX,
+                blockZ,
+                RIVERBED_DETAIL_NOISE_SCALE,
+                RIVERBED_DETAIL_NOISE_SCALE
+        );
+        double variation = broadNoise * 0.75 + detailNoise * 0.25;
+        return Math.max(-1.0, Math.min(1.0, variation)) * RIVERBED_NOISE_AMPLITUDE;
     }
 
     private static double coraline$smoothSignedRiverDistance(
@@ -181,10 +216,42 @@ public final class RiverTerrainContext {
             return -BANK_FADE_DISTANCE;
         }
 
-        return Math.max(
+        double smoothedDistance = Math.max(
                 -BANK_FADE_DISTANCE,
                 weightedDistance / totalWeight + DISTANCE_SMOOTHING_BIAS
         );
+        return coraline$roughenShoreline(state, blockX, blockZ, smoothedDistance);
+    }
+
+    private static double coraline$roughenShoreline(
+            SampleState state,
+            int blockX,
+            int blockZ,
+            double signedDistance
+    ) {
+        double shoreWeight = 1.0 - coraline$smootherstep(
+                SHORE_ROUGHNESS_FADE_START,
+                SHORE_ROUGHNESS_FADE_END,
+                Math.abs(signedDistance)
+        );
+        if (shoreWeight == 0.0) {
+            return signedDistance;
+        }
+
+        double broadNoise = state.shoreNoise.sample(
+                blockX,
+                blockZ,
+                SHORE_NOISE_SCALE,
+                SHORE_NOISE_SCALE
+        );
+        double detailNoise = state.shoreNoise.sample(
+                blockX,
+                blockZ,
+                SHORE_DETAIL_NOISE_SCALE,
+                SHORE_DETAIL_NOISE_SCALE
+        );
+        double variation = Math.max(-1.0, Math.min(1.0, broadNoise * 0.75 + detailNoise * 0.25));
+        return signedDistance + variation * SHORE_ROUGHNESS_AMPLITUDE * shoreWeight;
     }
 
     private static double coraline$signedRiverDistance(
@@ -254,6 +321,8 @@ public final class RiverTerrainContext {
         private final boolean[] calculated = new boolean[256];
         private final Map<Long, Boolean> riverCells = new HashMap<>();
         private final Map<Long, Double> signedDistances = new HashMap<>();
+        private SimplexNoise riverbedNoise;
+        private SimplexNoise shoreNoise;
         private ChunkProviderNoise provider;
         private ChunkProviderForcedHeight chunkProvider;
         private NoiseSampler noiseSampler;
