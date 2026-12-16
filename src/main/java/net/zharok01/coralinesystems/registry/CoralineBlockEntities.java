@@ -25,14 +25,6 @@ public class CoralineBlockEntities {
                             .build(null)
             );
 
-    public static final RegistryObject<BlockEntityType<ReactorBlockEntity>> REACTOR =
-            BLOCK_ENTITIES.register(
-                    "reactor",
-                    () -> BlockEntityType.Builder
-                            .of(ReactorBlockEntity::new, CoralineBlocks.REACTOR.get())
-                            .build(null)
-            );
-
     public static final RegistryObject<BlockEntityType<net.zharok01.coralinesystems.block.BrewingCauldronBlockEntity>> BREWING_CAULDRON =
             BLOCK_ENTITIES.register(
                     "brewing_cauldron",

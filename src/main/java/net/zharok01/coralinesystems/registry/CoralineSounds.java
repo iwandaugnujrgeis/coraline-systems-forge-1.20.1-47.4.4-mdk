@@ -33,10 +33,6 @@ public class CoralineSounds {
     public static final RegistryObject<SoundEvent> CAVE_CHIMES = createSoundEvent("cave_chimes");
     public static final RegistryObject<SoundEvent> CEMENT_HARDENING = createSoundEvent("cement_hardening");
     public static final RegistryObject<SoundEvent> CONTAINER_ACCESS = createSoundEvent("container_access");
-    public static final RegistryObject<SoundEvent> CRYPTID_DEATH = createSoundEvent("cryptid_death");
-    public static final RegistryObject<SoundEvent> CRYPTID_HURT  = createSoundEvent("cryptid_hurt");
-    public static final RegistryObject<SoundEvent> CRYPTID_IDLE  = createSoundEvent("cryptid_idle");
-    public static final RegistryObject<SoundEvent> CRYPTID_KNOCK = createSoundEvent("cryptid_knock");
     public static final RegistryObject<SoundEvent> DEATH = createSoundEvent("death");
     public static final RegistryObject<SoundEvent> DOG_HOWL = createSoundEvent("dog_howl");
     public static final RegistryObject<SoundEvent> DRIP_BLOOD = createSoundEvent("drip_blood");
@@ -83,7 +79,6 @@ public class CoralineSounds {
     public static final RegistryObject<SoundEvent> PIG_EAT = createSoundEvent("pig_eat");
     public static final RegistryObject<SoundEvent> SHARD_IMPACT = createSoundEvent("shard_impact");
     public static final RegistryObject<SoundEvent> SPECIAL_SCORE = createSoundEvent("special_score");
-    public static final RegistryObject<SoundEvent> STAR_IDLE = createSoundEvent("star_idle");
     public static final RegistryObject<SoundEvent> STATIC_BUZZ = createSoundEvent("static_buzz");
     public static final RegistryObject<SoundEvent> STATIC_PORTAL_AMBIENT = createSoundEvent("static_portal_ambient");
     public static final RegistryObject<SoundEvent> STATIC_PORTAL_OPEN = createSoundEvent("static_portal_open");

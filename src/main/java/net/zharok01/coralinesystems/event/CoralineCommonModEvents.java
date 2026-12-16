@@ -37,8 +37,6 @@ public class CoralineCommonModEvents {
         event.put(IsotopicEntities.BRUME.get(), BrumeEntity.createAttributes().build());
         event.put(IsotopicEntities.HELPER.get(), HelperEntity.createAttributes().build());
         event.put(IsotopicEntities.MONSTER.get(), MonsterEntity.createAttributes().build());
-        event.put(IsotopicEntities.CRYPTID.get(), CryptidEntity.createAttributes().build());
-        event.put(IsotopicEntities.STAR.get(), StarEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -141,14 +139,6 @@ public class CoralineCommonModEvents {
         );
 
         event.register(
-                IsotopicEntities.STAR.get(),
-                SpawnPlacements.Type.NO_RESTRICTIONS,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                StarEntity::checkStarSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.REPLACE
-        );
-
-        event.register(
                 IsotopicEntities.HELPER.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -169,14 +159,6 @@ public class CoralineCommonModEvents {
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 BrumeEntity::checkBrumeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.REPLACE
-        );
-
-        event.register(
-                IsotopicEntities.CRYPTID.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                CryptidEntity::checkCryptidSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE
         );
 

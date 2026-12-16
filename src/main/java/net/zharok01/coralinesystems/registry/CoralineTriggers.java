@@ -19,7 +19,6 @@ public class CoralineTriggers {
     public static final AdvancementTriggerHelper FLY_PIG = new AdvancementTriggerHelper(new ResourceLocation(CoralineSystems.MOD_ID, "fly_pig"));
     public static final AdvancementTriggerHelper HARVEST_COMPOST = new AdvancementTriggerHelper(new ResourceLocation(CoralineSystems.MOD_ID, "harvest_compost"));
     public static final AdvancementTriggerHelper CENTRIFUGE_ORB_INSERT = new AdvancementTriggerHelper(new ResourceLocation(CoralineSystems.MOD_ID, "orb_insert"));
-    public static final AdvancementTriggerHelper REACTOR_ORB_INSERT = new AdvancementTriggerHelper(new ResourceLocation(CoralineSystems.MOD_ID, "reactor_orb_insert"));
     public static final FullSacksTrigger FULL_SACKS = new FullSacksTrigger();
     public static final PancakeToppingTrigger PANCAKE_TOPPING = new PancakeToppingTrigger();
     public static final FullPancakeStackTrigger FULL_PANCAKE_STACK = new FullPancakeStackTrigger();
@@ -49,7 +48,6 @@ public class CoralineTriggers {
         CriteriaTriggers.register(OPEN_INVENTORY);
         CriteriaTriggers.register(HARVEST_COMPOST);
         CriteriaTriggers.register(CENTRIFUGE_ORB_INSERT);
-        CriteriaTriggers.register(REACTOR_ORB_INSERT);
         CriteriaTriggers.register(FULL_SACKS);
         CriteriaTriggers.register(PANCAKE_TOPPING);
         CriteriaTriggers.register(FULL_PANCAKE_STACK);

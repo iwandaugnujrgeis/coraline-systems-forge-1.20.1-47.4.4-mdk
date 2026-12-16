@@ -14,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -29,7 +28,6 @@ import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.zharok01.coralinesystems.entity.GiantAttackCooldownAccess;
 import net.zharok01.coralinesystems.entity.GiantJammingAccess;
-import net.zharok01.coralinesystems.entity.StarEntity;
 import net.zharok01.coralinesystems.registry.CoralineSounds;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -39,10 +37,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.EnumSet;
-import java.util.List;
 import java.util.Objects;
-import java.util.function.Predicate;
 
 @Mixin(Giant.class)
 public abstract class GiantMixin extends Monster implements GiantJammingAccess, GiantAttackCooldownAccess {
@@ -92,72 +87,13 @@ public abstract class GiantMixin extends Monster implements GiantJammingAccess, 
         Objects.requireNonNull(giant.getAttribute(Attributes.KNOCKBACK_RESISTANCE))
                 .setBaseValue(1.0D);
 
-        boolean[] isDistracted = new boolean[1];
-
-        Goal starGazeGoal = new Goal() {
-            private StarEntity targetStar;
-            private int cooldown;
-
-            {
-                this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-            }
-
-            @Override
-            public boolean canUse() {
-                if (giant.getTarget() != null && giant.getRandom().nextInt(20) != 0) return false;
-
-                if (giant.getRandom().nextInt(50) != 0) return false;
-
-                List<StarEntity> stars = giant.level().getEntitiesOfClass(StarEntity.class, giant.getBoundingBox().inflate(48.0D));
-                if (stars.isEmpty()) return false;
-
-                this.targetStar = stars.get(giant.getRandom().nextInt(stars.size()));
-                return true;
-            }
-
-            @Override
-            public void start() {
-                this.cooldown = 100 + giant.getRandom().nextInt(100);
-                giant.setTarget(null);
-                isDistracted[0] = true;
-            }
-
-            @Override
-            public boolean canContinueToUse() {
-                if (giant.hurtTime > 0) return false;
-
-                return this.cooldown > 0 && this.targetStar != null && this.targetStar.isAlive() && giant.distanceToSqr(this.targetStar) < 2500.0D;
-            }
-
-            @Override
-            public void tick() {
-                this.cooldown--;
-                giant.getLookControl().setLookAt(this.targetStar, 30.0F, 30.0F);
-                giant.setTarget(null);
-
-                if (giant.getRandom().nextInt(20) == 0 && giant.distanceToSqr(this.targetStar) > 64.0D) {
-                    giant.getNavigation().moveTo(this.targetStar, 1.0D);
-                }
-            }
-
-            @Override
-            public void stop() {
-                this.targetStar = null;
-                isDistracted[0] = false;
-                giant.getNavigation().stop();
-            }
-        };
-
-        this.goalSelector.addGoal(3, starGazeGoal);
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(giant, 1.0D));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(giant, Player.class, 32.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(giant));
 
-        Predicate<LivingEntity> notDistracted = entity -> !isDistracted[0];
-
         this.targetSelector.addGoal(1, new HurtByTargetGoal(giant));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(giant, Player.class, 10, true, false, notDistracted));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(giant, PigmanEntity.class, 10, true, false, notDistracted));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(giant, Player.class, true));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(giant, PigmanEntity.class, true));
     }
 
     @Override

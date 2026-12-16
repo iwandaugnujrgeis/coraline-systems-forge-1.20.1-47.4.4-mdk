@@ -112,20 +112,4 @@ public class OrbSparkleParticle extends TextureSheetParticle {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static class StarFactory implements ParticleProvider<SimpleParticleType> {
-
-        private final SpriteSet sprites;
-
-        public StarFactory(SpriteSet sprites) {
-            this.sprites = sprites;
-        }
-
-        @Override
-        public Particle createParticle(@NotNull SimpleParticleType type, @NotNull ClientLevel level,
-                                       double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            return new OrbSparkleParticle(level, x, y, z, xSpeed, ySpeed, zSpeed,
-                    sprites, 0.55f, 0.82f, 1.0f);
-        }
-    }
 }

@@ -27,9 +27,6 @@ public class CoralineTags {
         public static final TagKey<Block> CAMEL_SPAWNABLE_ON = TagKey.create(Registries.BLOCK,
                         new ResourceLocation(CoralineSystems.MOD_ID, "camel_spawnable_on"));
 
-        public static final TagKey<Block> REACTOR_CONVERTIBLE = TagKey.create(Registries.BLOCK,
-                        new ResourceLocation(CoralineSystems.MOD_ID, "reactor_convertible"));
-
         public static final TagKey<Item> ZIPLINEABLE = TagKey.create(Registries.ITEM,
                         new ResourceLocation(CoralineSystems.MOD_ID, "ziplineable"));
 
@@ -65,9 +62,6 @@ public class CoralineTags {
 
         public static final TagKey<Biome> HAS_RUINS = TagKey.create(Registries.BIOME,
                         new ResourceLocation(CoralineSystems.MOD_ID, "has_ruins"));
-
-        public static final TagKey<Biome> HAS_FALLEN_STAR = TagKey.create(Registries.BIOME,
-                        new ResourceLocation(CoralineSystems.MOD_ID, "has_fallen_star"));
 
         public static final TagKey<EntityType<?>> FISH = TagKey.create(Registries.ENTITY_TYPE,
                 new ResourceLocation(CoralineSystems.MOD_ID, "fish"));

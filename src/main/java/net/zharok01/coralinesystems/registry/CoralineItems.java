@@ -10,9 +10,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.zharok01.coralinesystems.CoralineSystems;
 import net.zharok01.coralinesystems.util.CoralineDyeColors;
-import net.zharok01.coralinesystems.entity.projectile.ThrownCaimanEgg;
-import net.zharok01.coralinesystems.entity.projectile.ThrownPlatypusEgg;
-import net.zharok01.coralinesystems.entity.projectile.ThrownTurtleEgg;
 import net.zharok01.coralinesystems.item.*;
 
 import java.util.EnumMap;
@@ -152,24 +149,6 @@ public class CoralineItems {
 
 	public static final RegistryObject<Item> MULBERRY_JUICE_BOTTLE = register("mulberry_juice_bottle",
 			() -> new MulberryJuiceBottleItem(new Item.Properties().stacksTo(1).craftRemainder(Items.GLASS_BOTTLE)));
-
-	public static final RegistryObject<Item> PLATYPUS_EGG = register("platypus_egg",
-			() -> new ModdedEggItem(
-					ThrownPlatypusEgg::new,
-					new Item.Properties().stacksTo(16)
-			));
-
-	public static final RegistryObject<Item> CAIMAN_EGG = register("caiman_egg",
-			() -> new ModdedEggItem(
-					ThrownCaimanEgg::new,
-					new Item.Properties().stacksTo(16)
-			));
-
-	public static final RegistryObject<Item> TURTLE_EGG = register("turtle_egg",
-			() -> new ModdedEggItem(
-					ThrownTurtleEgg::new,
-					new Item.Properties().stacksTo(16)
-			));
 
 	public static final Map<DyeColor, RegistryObject<DyeItem>> DYES = new EnumMap<>(DyeColor.class);
 

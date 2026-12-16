@@ -30,23 +30,11 @@ public class IsotopicEntities {
                     .sized(0.6F, 1.8F)
                     .build("brume"));
 
-    public static final RegistryObject<EntityType<CryptidEntity>> CRYPTID =
-            ENTITY_TYPES.register("cryptid", () -> EntityType.Builder.of(CryptidEntity::new, MobCategory.MONSTER)
-                    .sized(0.7F, 2.1F)
-                    .clientTrackingRange(10)
-                    .build("cryptid"));
-
     public static final RegistryObject<EntityType<OrbEntity>> ORB =
             ENTITY_TYPES.register("orb", () -> EntityType.Builder.of(OrbEntity::new, MobCategory.MONSTER)
                     .sized(1.0F, 1.0F)
                     .clientTrackingRange(8)
                     .build("orb"));
-
-    public static final RegistryObject<EntityType<StarEntity>> STAR =
-            ENTITY_TYPES.register("star", () -> EntityType.Builder.of(StarEntity::new, MobCategory.AMBIENT)
-                    .sized(0.8F, 0.8F)
-                    .clientTrackingRange(8)
-                    .build("star"));
 
     public static final RegistryObject<EntityType<OrbPulseEntity>> ORB_PULSE =
             ENTITY_TYPES.register("orb_pulse", () -> EntityType.Builder.<OrbPulseEntity>of(OrbPulseEntity::new, MobCategory.MISC)
@@ -54,15 +42,6 @@ public class IsotopicEntities {
                     .clientTrackingRange(4)
                     .updateInterval(10)
                     .build("orb_pulse"));
-
-    public static final RegistryObject<EntityType<ThrownPlatypusEgg>> THROWN_PLATYPUS_EGG =
-            thrownItem("thrown_platypus_egg", ThrownPlatypusEgg::new);
-
-    public static final RegistryObject<EntityType<ThrownCaimanEgg>> THROWN_CAIMAN_EGG =
-            thrownItem("thrown_caiman_egg", ThrownCaimanEgg::new);
-
-    public static final RegistryObject<EntityType<ThrownTurtleEgg>> THROWN_TURTLE_EGG =
-            thrownItem("thrown_turtle_egg", ThrownTurtleEgg::new);
 
     public static final RegistryObject<EntityType<ThrownDimensionalShard>> THROWN_DIMENSIONAL_SHARD =
             thrownItem("thrown_dimensional_shard", ThrownDimensionalShard::new);

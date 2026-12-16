@@ -10,6 +10,4 @@ public class CoralineModelLayers {
     public static final ModelLayerLocation ORB_LAYER = new ModelLayerLocation(
             new ResourceLocation(CoralineSystems.MOD_ID, "orb"), "main");
 
-    public static final ModelLayerLocation CRYPTID = new ModelLayerLocation(
-            new ResourceLocation(CoralineSystems.MOD_ID, "cryptid"), "main");
 }

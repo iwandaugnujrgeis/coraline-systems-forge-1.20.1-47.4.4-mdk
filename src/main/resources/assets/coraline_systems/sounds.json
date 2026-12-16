@@ -541,18 +541,6 @@
     ],
     "subtitle": "coraline_systems.sound.subtitle.orb_idle"
   },
-  "star_idle": {
-    "category": "neutral",
-    "sounds": [
-      {
-        "name": "coraline_systems:entity/star/star_flutter1"
-      },
-      {
-        "name": "coraline_systems:entity/star/star_flutter2"
-      }
-    ],
-    "subtitle": "coraline_systems.sound.subtitle.star_idle"
-  },
   "orb_hurt": {
     "category": "neutral",
     "sounds": [

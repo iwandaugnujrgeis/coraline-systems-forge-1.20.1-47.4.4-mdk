@@ -25,6 +25,9 @@ public class CoralineParticles {
     public static final RegistryObject<SimpleParticleType> CAULDRON_BUBBLE =
             PARTICLE_TYPES.register("cauldron_bubble", () -> new SimpleParticleType(false));
 
+    public static final RegistryObject<SimpleParticleType> MAGMA_WATER_MOTE =
+            PARTICLE_TYPES.register("magma_water_mote", () -> new SimpleParticleType(false));
+
     public static final RegistryObject<SimpleParticleType> CAULDRON_FIZZ =
             PARTICLE_TYPES.register("cauldron_fizz", () -> new SimpleParticleType(false));
 
@@ -39,9 +42,6 @@ public class CoralineParticles {
 
     public static final RegistryObject<SimpleParticleType> TIMEDUST_SPARKLE =
             PARTICLE_TYPES.register("timedust_sparkle", () -> new SimpleParticleType(false));
-
-    public static final RegistryObject<SimpleParticleType> STAR_SPARKLE =
-            PARTICLE_TYPES.register("star_sparkle", () -> new SimpleParticleType(false));
 
     public static final RegistryObject<SimpleParticleType> MIRROR_PORTAL =
             PARTICLE_TYPES.register("mirror_portal", () -> new SimpleParticleType(false));

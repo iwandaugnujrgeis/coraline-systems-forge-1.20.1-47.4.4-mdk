@@ -20,14 +20,11 @@ import net.zharok01.coralinesystems.block.TesseractBlockEntityRenderer;
 import net.zharok01.coralinesystems.client.color.CoralineBlockColors;
 import net.zharok01.coralinesystems.client.color.CoralineItemColors;
 import net.zharok01.coralinesystems.client.entity.render.brume.BrumeRenderer;
-import net.zharok01.coralinesystems.client.entity.render.cryptid.CryptidModel;
-import net.zharok01.coralinesystems.client.entity.render.cryptid.CryptidRenderer;
 import net.zharok01.coralinesystems.client.entity.render.helper.HelperRenderer;
 import net.zharok01.coralinesystems.client.entity.render.monster.MonsterRenderer;
 import net.zharok01.coralinesystems.client.entity.render.orb.OrbModel;
 import net.zharok01.coralinesystems.client.entity.render.orb.OrbPulseRenderer;
 import net.zharok01.coralinesystems.client.entity.render.orb.OrbRenderer;
-import net.zharok01.coralinesystems.client.entity.render.star.StarRenderer;
 import net.zharok01.coralinesystems.client.gui.ContainerBlockScreen;
 import net.zharok01.coralinesystems.client.model.BrewingCauldronGeometry;
 import net.zharok01.coralinesystems.client.particle.*;
@@ -77,13 +74,8 @@ public class CoralineClientModEvents {
         event.registerEntityRenderer(IsotopicEntities.MONSTER.get(), MonsterRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.BRUME.get(), BrumeRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.ORB.get(), OrbRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.CRYPTID.get(), CryptidRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.ORB_PULSE.get(), OrbPulseRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.THROWN_PLATYPUS_EGG.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.THROWN_CAIMAN_EGG.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.THROWN_DIMENSIONAL_SHARD.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.THROWN_TURTLE_EGG.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(IsotopicEntities.STAR.get(), StarRenderer::new);
         event.registerEntityRenderer(IsotopicEntities.THROWN_STICK.get(), ThrownItemRenderer::new);
 
         event.registerBlockEntityRenderer(CoralineBlockEntities.CENTRIFUGE.get(), CentrifugeRenderer::new);
@@ -93,7 +85,6 @@ public class CoralineClientModEvents {
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CoralineModelLayers.ORB_LAYER, OrbModel::createBodyLayer);
-        event.registerLayerDefinition(CoralineModelLayers.CRYPTID, CryptidModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -101,12 +92,12 @@ public class CoralineClientModEvents {
 
         event.registerSpecial(CoralineParticles.ORB_SHIELD_BURST.get(), new OrbShieldBurstParticle.Factory());
         event.registerSpriteSet(CoralineParticles.TIMEDUST_SPARKLE.get(), OrbSparkleParticle.TimeDustFactory::new);
-        event.registerSpriteSet(CoralineParticles.STAR_SPARKLE.get(), OrbSparkleParticle.StarFactory::new);
 
         event.registerSpriteSet(CoralineParticles.ORB_SPARKLE.get(), OrbSparkleParticle.Factory::new);
         event.registerSpriteSet(CoralineParticles.BLAZE_SPARKLE.get(), OrbSparkleParticle.BlazeFactory::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_SPLASH.get(), CauldronSplashParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_BUBBLE.get(), CauldronBubbleParticle.Provider::new);
+        event.registerSpriteSet(CoralineParticles.MAGMA_WATER_MOTE.get(), MagmaWaterMoteParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_FIZZ.get(), CauldronFizzParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.BLOOD_DROPLET.get(), BloodDropletParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.DARK_SMOKE.get(), DarkSmokeParticle.Provider::new);

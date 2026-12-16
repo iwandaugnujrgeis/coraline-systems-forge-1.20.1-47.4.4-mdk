@@ -142,16 +142,6 @@ public class CoralineBlocks {
 					.requiresCorrectToolForDrops())
 	);
 
-	public static final RegistryObject<Block> BLOODSTONE = register("bloodstone",
-			() -> new BloodstoneBlock(BlockBehaviour.Properties.of()
-					.mapColor(MapColor.COLOR_RED)
-					.instrument(NoteBlockInstrument.BASEDRUM)
-					.requiresCorrectToolForDrops()
-					.strength(3.0F, 6.0F)
-					.sound(SoundType.STONE)
-					.lightLevel(state -> state.getValue(BloodstoneBlock.LEVEL)))
-	);
-
 	public static final RegistryObject<Block> CONTAINER_BLOCK = register("container",
 			() -> new ContainerBlock(BlockBehaviour.Properties.of()
 					.mapColor(MapColor.STONE)
@@ -201,17 +191,6 @@ public class CoralineBlocks {
 							.mapColor(MapColor.METAL)
 							.requiresCorrectToolForDrops()
 							.strength(1.5f, 1200.0f)
-							.sound(SoundType.METAL)
-							.lightLevel(blockState -> 15)
-			)
-	);
-
-	public static final RegistryObject<Block> REACTOR = register("reactor",
-			() -> new ReactorBlock(
-					BlockBehaviour.Properties.of()
-							.mapColor(MapColor.METAL)
-							.requiresCorrectToolForDrops()
-							.strength(1.5f, 6.0f)
 							.sound(SoundType.METAL)
 							.lightLevel(blockState -> 15)
 			)

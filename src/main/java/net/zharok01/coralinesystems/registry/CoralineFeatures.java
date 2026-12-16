@@ -9,7 +9,6 @@ import net.minecraftforge.registries.RegistryObject;
 import net.zharok01.coralinesystems.CoralineSystems;
 import net.zharok01.coralinesystems.worldgen.feature.BasaltTowerFeature;
 import net.zharok01.coralinesystems.worldgen.feature.BeachFeature;
-import net.zharok01.coralinesystems.worldgen.feature.BloodstoneVeinFeature;
 import net.zharok01.coralinesystems.worldgen.feature.CementHardeningFeature;
 import net.zharok01.coralinesystems.worldgen.feature.ExcavationSiteFeature;
 import net.zharok01.coralinesystems.worldgen.feature.FallenTreeFeature;
@@ -40,11 +39,6 @@ public class CoralineFeatures {
 	public static final RegistryObject<Feature<MixedMushroomConfiguration>> MIXED_MUSHROOM = FEATURES.register(
 			"mixed_mushroom",
 			() -> new MixedMushroomFeature(MixedMushroomConfiguration.CODEC)
-	);
-
-	public static final RegistryObject<Feature<NoneFeatureConfiguration>> BLOODSTONE_VEIN = FEATURES.register(
-			"bloodstone_vein",
-			() -> new BloodstoneVeinFeature(NoneFeatureConfiguration.CODEC)
 	);
 
 	public static final RegistryObject<Feature<ShoreLilypadConfiguration>> SHORE_LILYPAD = FEATURES.register(
