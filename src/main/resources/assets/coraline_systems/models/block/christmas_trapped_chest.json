@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "#top",
+    "up": "#top",
+    "down": "coraline_systems:block/christmas_trapped_chest_bottom",
+    "north": "coraline_systems:block/christmas_trapped_chest_front_single",
+    "south": "#side",
+    "east": "#side",
+    "west": "#side",
+    "top": "coraline_systems:block/christmas_trapped_chest_top",
+    "side": "coraline_systems:block/christmas_trapped_chest_side"
+  }
+}

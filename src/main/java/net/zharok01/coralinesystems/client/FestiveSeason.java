@@ -44,15 +44,19 @@ public class FestiveSeason {
             throw new IllegalStateException("Festive sack model was not baked: " + FESTIVE_SACK_MODEL);
         }
 
+        int replacedModels = 0;
         for (Map.Entry<ResourceLocation, BakedModel> entry : event.getModels().entrySet()) {
             ResourceLocation location = entry.getKey();
             if (location instanceof ModelResourceLocation modelLocation
                     && modelLocation.getNamespace().equals("supplementaries")
-                    && modelLocation.getPath().equals("sack")
-                    && (modelLocation.getVariant().equals("open=false")
-                    || modelLocation.getVariant().equals("open=true"))) {
+                    && modelLocation.getPath().equals("sack")) {
                 entry.setValue(festiveModel);
+                replacedModels++;
             }
+        }
+
+        if (replacedModels == 0) {
+            CoralineSystems.LOGGER.warn("Could not find baked Supplementaries sack models to replace for festive season");
         }
     }
 }
