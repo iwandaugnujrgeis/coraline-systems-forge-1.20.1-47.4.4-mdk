@@ -6,6 +6,7 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -24,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Mixin(Options.class)
 public class OptionsMixin {
@@ -36,6 +38,9 @@ public class OptionsMixin {
 
 	@Mutable @Final @Shadow
 	private OptionInstance<CloudStatus> cloudStatus;
+
+	@Mutable @Final @Shadow
+	private OptionInstance<Integer> mipmapLevels;
 
 
 	@Inject(method = "processOptions", at = @At("TAIL"))
@@ -70,6 +75,31 @@ public class OptionsMixin {
 			return new OptionInstance.IntRange(30, 80);
 		}
 		return new OptionInstance.IntRange(min, max);
+	}
+
+	@Redirect(
+			method = "<init>",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/client/Options;mipmapLevels:Lnet/minecraft/client/OptionInstance;",
+					opcode = org.objectweb.asm.Opcodes.PUTFIELD
+			)
+	)
+	private void coraline$makeMipmapLevelsToggle(Options options, OptionInstance<Integer> vanillaOption) {
+		this.mipmapLevels = new OptionInstance<>(
+				"options.mipmapLevels",
+				OptionInstance.noTooltip(),
+				(caption, value) -> CommonComponents.optionStatus(caption, value > 0),
+				new OptionInstance.LazyEnum<>(
+						() -> List.of(0, 4),
+						value -> value >= 0 && value <= 4
+								? Optional.of(value == 0 ? 0 : 4)
+								: Optional.empty(),
+						Codec.INT
+				),
+				0,
+				value -> {}
+		);
 	}
 
 	@Inject(

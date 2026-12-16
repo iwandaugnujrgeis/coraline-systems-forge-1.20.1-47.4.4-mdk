@@ -13,12 +13,14 @@ public abstract class ShaderLoaderMixin {
 
     @Unique
     private static final String DISTANT_TEXTURE_SAMPLE_FUNCTION = """
+            uniform float u_CoralineMipmapEnabled;
+
             vec4 coralineSample(sampler2D sourceTexture, vec2 uv, float mipBias) {
                 vec2 textureDimensions = vec2(textureSize(sourceTexture, 0));
                 vec2 uvDx = dFdx(uv);
                 vec2 uvDy = dFdy(uv);
                 float texelFootprint = max(length(uvDx * textureDimensions), length(uvDy * textureDimensions));
-                if (texelFootprint > 1.0) {
+                if (u_CoralineMipmapEnabled < 0.5 && texelFootprint > 1.0) {
                     ivec2 texel = ivec2(floor(uv * textureDimensions));
                     ivec2 maxTexel = ivec2(textureDimensions) - ivec2(1);
                     return texelFetch(sourceTexture, clamp(texel, ivec2(0), maxTexel), 0);
