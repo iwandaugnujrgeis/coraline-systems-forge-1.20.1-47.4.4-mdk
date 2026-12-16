@@ -54,12 +54,6 @@
       "item": "minecraft:snowball"
     },
     {
-      "item": "minecraft:moss_block"
-    },
-    {
-      "item": "minecraft:moss_carpet"
-    },
-    {
       "item": "minecraft:magma_block"
     },
     {
@@ -79,9 +73,6 @@
     },
     {
       "item": "minecraft:bone_block"
-    },
-    {
-      "item": "minecraft:glowstone"
     },
     {
       "item": "minecraft:oak_leaves"

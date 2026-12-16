@@ -89,7 +89,7 @@ public class OptionsMixin {
 		this.mipmapLevels = new OptionInstance<>(
 				"options.mipmapLevels",
 				OptionInstance.noTooltip(),
-				(caption, value) -> CommonComponents.optionStatus(caption, value > 0),
+				(caption, value) -> CommonComponents.optionStatus(value > 0),
 				new OptionInstance.LazyEnum<>(
 						() -> List.of(0, 4),
 						value -> value >= 0 && value <= 4
