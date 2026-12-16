@@ -29,7 +29,6 @@ import java.util.Map;
 public class CoralineGeneralStatsList extends ObjectSelectionList<CoralineGeneralStatsList.Entry> {
 
     private static final int TEXT_LINE_HEIGHT = 9;
-    private static final int LIST_TOP = 32;
     private static final int STAT_INDENT = 10;
     private static final int VALUE_RIGHT_EDGE = 213;
     private static final int TEXT_TOP_OFFSET = 1;
@@ -39,7 +38,7 @@ public class CoralineGeneralStatsList extends ObjectSelectionList<CoralineGenera
     private final Screen screen;
 
     public CoralineGeneralStatsList(Minecraft minecraft, Screen screen, StatsCounter stats) {
-        super(minecraft, screen.width, screen.height, LIST_TOP, screen.height - CoralineScreenLayout.LIST_BOTTOM_OFFSET, TEXT_LINE_HEIGHT);
+        super(minecraft, screen.width, screen.height, CoralineScreenLayout.STATS_LIST_TOP, screen.height - CoralineScreenLayout.LIST_BOTTOM_OFFSET, TEXT_LINE_HEIGHT);
         this.screen = screen;
 
         List<Stat<ResourceLocation>> unlockedStats = new ArrayList<>();
