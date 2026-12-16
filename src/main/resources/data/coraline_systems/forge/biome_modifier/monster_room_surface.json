@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "gamma:null",
+  "features": "coraline_systems:monster_room_surface",
+  "step": "underground_decoration"
+}

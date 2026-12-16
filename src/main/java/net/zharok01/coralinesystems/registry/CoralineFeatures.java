@@ -13,17 +13,18 @@ import net.zharok01.coralinesystems.worldgen.feature.CementHardeningFeature;
 import net.zharok01.coralinesystems.worldgen.feature.ExcavationSiteFeature;
 import net.zharok01.coralinesystems.worldgen.feature.FallenTreeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LabyrinthFeature;
+import net.zharok01.coralinesystems.worldgen.feature.LargeLakeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MagmaConversionFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeonFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MixedMushroomFeature;
 import net.zharok01.coralinesystems.worldgen.feature.PhantomTunnelFeature;
-import net.zharok01.coralinesystems.worldgen.feature.RockSaltPatchFeature;
+import net.zharok01.coralinesystems.worldgen.feature.MonsterRoomSurface;
 import net.zharok01.coralinesystems.worldgen.feature.ShoreLilypadFeature;
 import net.zharok01.coralinesystems.worldgen.feature.StoneSpikeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.config.BeachConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.FallenTreeConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.MixedMushroomConfiguration;
-import net.zharok01.coralinesystems.worldgen.feature.config.RockSaltPatchConfiguration;
+import net.zharok01.coralinesystems.worldgen.feature.config.LargeLakeConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.ShoreLilypadConfiguration;
 
 @SuppressWarnings("unused")
@@ -71,6 +72,11 @@ public class CoralineFeatures {
 			() -> new MirrorDungeonFeature(NoneFeatureConfiguration.CODEC)
 	);
 
+	public static final RegistryObject<Feature<NoneFeatureConfiguration>> MONSTER_ROOM_SURFACE = FEATURES.register(
+			"monster_room_surface",
+			() -> new MonsterRoomSurface(NoneFeatureConfiguration.CODEC)
+	);
+
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> BASALT_TOWER = FEATURES.register(
 			"basalt_tower",
 			() -> new BasaltTowerFeature(NoneFeatureConfiguration.CODEC)
@@ -81,14 +87,14 @@ public class CoralineFeatures {
 			() -> new StoneSpikeFeature(NoneFeatureConfiguration.CODEC)
 	);
 
-	public static final RegistryObject<Feature<RockSaltPatchConfiguration>> ROCK_SALT_PATCH = FEATURES.register(
-			"rock_salt_patch",
-			() -> new RockSaltPatchFeature(RockSaltPatchConfiguration.CODEC)
-	);
-
 	public static final RegistryObject<Feature<BeachConfiguration>> BEACH = FEATURES.register(
 			"beach",
 			() -> new BeachFeature(BeachConfiguration.CODEC)
+	);
+
+	public static final RegistryObject<Feature<LargeLakeConfiguration>> LARGE_LAKE = FEATURES.register(
+			"large_lake",
+			() -> new LargeLakeFeature(LargeLakeConfiguration.CODEC)
 	);
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> PHANTOM_TUNNEL = FEATURES.register(
