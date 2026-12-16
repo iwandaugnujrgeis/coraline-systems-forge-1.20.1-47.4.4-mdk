@@ -24,9 +24,11 @@ public final class RiverTerrainContext {
     private static final double BANK_RISE_PER_BLOCK = 1.0;
     private static final double BANK_EDGE_SMOOTHING = 4.0;
     private static final double DISTANCE_SMOOTHING_BIAS = 2.0;
-    private static final double RIVERBED_NOISE_AMPLITUDE = 1.5;
-    private static final double RIVERBED_NOISE_SCALE = 0.025;
-    private static final double RIVERBED_DETAIL_NOISE_SCALE = 0.06;
+    private static final double RIVERBED_DOWNCUT_BASE = 0.5;
+    private static final double RIVERBED_DOWNCUT_AMPLITUDE = 4.0;
+    private static final double RIVERBED_NOISE_SCALE = 0.03;
+    private static final double RIVERBED_MID_NOISE_SCALE = 0.08;
+    private static final double RIVERBED_DETAIL_NOISE_SCALE = 0.18;
     private static final double SHORE_ROUGHNESS_AMPLITUDE = 2.5;
     private static final double SHORE_NOISE_SCALE = 0.035;
     private static final double SHORE_DETAIL_NOISE_SCALE = 0.08;
@@ -121,9 +123,6 @@ public final class RiverTerrainContext {
         int blockZ = (int) Math.round(state.chunkStartZ
                 + (state.subChunkZ + deltaZ) * noiseAccessor.coraline$getNoiseResolutionHorizontal());
         int bedY = state.chunkProvider.getSeaLevel() - (int) RIVER_BED_DEPTH;
-        if (blockY <= bedY) {
-            return;
-        }
 
         int cacheIndex = (blockX & 15) | ((blockZ & 15) << 4);
         if (!state.calculated[cacheIndex]) {
@@ -141,9 +140,14 @@ public final class RiverTerrainContext {
             return;
         }
 
+        double targetSurfaceY = state.targetSurfaceY[cacheIndex];
+        if (blockY < targetSurfaceY) {
+            return;
+        }
+
         NoiseSamplerAccessor samplerAccessor = (NoiseSamplerAccessor) (Object) noiseSampler;
         double density = samplerAccessor.coraline$getDensity();
-        double targetDensity = (state.targetSurfaceY[cacheIndex] - blockY) / DENSITY_SCALE;
+        double targetDensity = (targetSurfaceY - blockY) / DENSITY_SCALE;
         double carvedDensity = Math.min(density, targetDensity);
         samplerAccessor.coraline$setDensity(density + (carvedDensity - density) * influence);
     }
@@ -162,19 +166,25 @@ public final class RiverTerrainContext {
         double smoothedRise = outsideDistance
                 * coraline$smootherstep(0.0, BANK_EDGE_SMOOTHING, outsideDistance);
         double bedNoiseWeight = coraline$smootherstep(-2.0, 2.0, signedDistance);
-        double bedVariation = coraline$riverbedVariation(state, blockX, blockZ);
+        double bedDowncut = coraline$riverbedDowncut(state, blockX, blockZ);
         state.targetSurfaceY[cacheIndex] = bedY
                 + smoothedRise * BANK_RISE_PER_BLOCK
-                + bedVariation * bedNoiseWeight;
+                - bedDowncut * bedNoiseWeight;
         state.calculated[cacheIndex] = true;
     }
 
-    private static double coraline$riverbedVariation(SampleState state, int blockX, int blockZ) {
+    private static double coraline$riverbedDowncut(SampleState state, int blockX, int blockZ) {
         double broadNoise = state.riverbedNoise.sample(
                 blockX,
                 blockZ,
                 RIVERBED_NOISE_SCALE,
                 RIVERBED_NOISE_SCALE
+        );
+        double midNoise = state.riverbedNoise.sample(
+                blockX,
+                blockZ,
+                RIVERBED_MID_NOISE_SCALE,
+                RIVERBED_MID_NOISE_SCALE
         );
         double detailNoise = state.riverbedNoise.sample(
                 blockX,
@@ -182,8 +192,9 @@ public final class RiverTerrainContext {
                 RIVERBED_DETAIL_NOISE_SCALE,
                 RIVERBED_DETAIL_NOISE_SCALE
         );
-        double variation = broadNoise * 0.75 + detailNoise * 0.25;
-        return Math.max(-1.0, Math.min(1.0, variation)) * RIVERBED_NOISE_AMPLITUDE;
+        double variation = broadNoise * 0.45 + midNoise * 0.35 + detailNoise * 0.2;
+        double normalizedNoise = (Math.max(-1.0, Math.min(1.0, variation)) + 1.0) * 0.5;
+        return RIVERBED_DOWNCUT_BASE + normalizedNoise * RIVERBED_DOWNCUT_AMPLITUDE;
     }
 
     private static double coraline$smoothSignedRiverDistance(
