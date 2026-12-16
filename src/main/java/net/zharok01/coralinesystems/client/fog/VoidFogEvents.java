@@ -26,9 +26,13 @@ public class VoidFogEvents {
     private static final int PARTICLE_RADIUS = 16;
     private static final int PARTICLE_SPAWN_ATTEMPTS = 1000;
     private static final int PARTICLE_VERTICAL_CHANCE = 8;
+    private static final int PARTICLE_LAYER_TOP_EXTENSION = 15;
     private static final int PARTICLE_MAX_RELATIVE_Y = PARTICLE_VERTICAL_CHANCE - 2;
-    private static final float VOID_FOG_DISTANCE_SCALE = 0.08F;
-    private static final float VOID_FOG_COLOR_FLOOR = 0.01F;
+    private static final int PARTICLE_LAYER_TOP_RELATIVE_Y = PARTICLE_MAX_RELATIVE_Y + PARTICLE_LAYER_TOP_EXTENSION;
+    private static final float PARTICLE_BASE_SPAWN_CHANCE = (PARTICLE_VERTICAL_CHANCE - 1.0F) / PARTICLE_VERTICAL_CHANCE;
+    private static final float PARTICLE_DENSITY_EXPONENT = 3.0F;
+    private static final float VOID_FOG_DISTANCE_SCALE = 0.0578F;
+    private static final float VOID_FOG_COLOR_FLOOR = 0.0064F;
     private static final RandomSource PARTICLE_RANDOM = RandomSource.create();
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -62,17 +66,14 @@ public class VoidFogEvents {
         }
 
         float distanceScale = Mth.lerp(intensity, 1.0F, VOID_FOG_DISTANCE_SCALE);
-        float currentStart = event.isCanceled()
-                ? event.getNearPlaneDistance()
-                : RenderSystem.getShaderFogStart();
-        float currentEnd = event.isCanceled()
-                ? event.getFarPlaneDistance()
-                : RenderSystem.getShaderFogEnd();
+        float currentStart = Math.min(event.getNearPlaneDistance(), RenderSystem.getShaderFogStart());
+        float currentEnd = Math.min(event.getFarPlaneDistance(), RenderSystem.getShaderFogEnd());
         float fogStart = currentStart * distanceScale;
         float fogEnd = currentEnd * distanceScale;
 
         event.setNearPlaneDistance(fogStart);
         event.setFarPlaneDistance(fogEnd);
+        event.setCanceled(true);
         RenderSystem.setShaderFogStart(fogStart);
         RenderSystem.setShaderFogEnd(fogEnd);
     }
@@ -93,7 +94,7 @@ public class VoidFogEvents {
 
         int minBuildHeight = level.getMinBuildHeight();
         if (Mth.floor(player.getY()) - (PARTICLE_RADIUS - 1)
-                > minBuildHeight + PARTICLE_MAX_RELATIVE_Y) {
+                > minBuildHeight + PARTICLE_LAYER_TOP_RELATIVE_Y) {
             return;
         }
 
@@ -102,8 +103,14 @@ public class VoidFogEvents {
             int y = Mth.floor(player.getY()) + PARTICLE_RANDOM.nextInt(PARTICLE_RADIUS) - PARTICLE_RANDOM.nextInt(PARTICLE_RADIUS);
             int z = Mth.floor(player.getZ()) + PARTICLE_RANDOM.nextInt(PARTICLE_RADIUS) - PARTICLE_RANDOM.nextInt(PARTICLE_RADIUS);
             int relativeY = y - minBuildHeight;
-            if (relativeY < 0 || relativeY > PARTICLE_MAX_RELATIVE_Y
-                    || PARTICLE_RANDOM.nextInt(PARTICLE_VERTICAL_CHANCE) <= relativeY) {
+            if (relativeY < 0 || relativeY > PARTICLE_LAYER_TOP_RELATIVE_Y) {
+                continue;
+            }
+
+            float heightRatio = relativeY / (float) PARTICLE_LAYER_TOP_RELATIVE_Y;
+            float spawnChance = PARTICLE_BASE_SPAWN_CHANCE
+                    * (float) Math.exp(-PARTICLE_DENSITY_EXPONENT * heightRatio);
+            if (PARTICLE_RANDOM.nextFloat() >= spawnChance) {
                 continue;
             }
 
