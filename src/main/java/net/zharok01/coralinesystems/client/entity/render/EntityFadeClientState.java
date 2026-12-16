@@ -9,7 +9,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -50,7 +53,8 @@ public final class EntityFadeClientState {
         }
 
         if (entity instanceof LocalPlayer || entity instanceof Projectile || entity instanceof Boat
-                || entity instanceof AbstractMinecart) {
+                || entity instanceof AbstractMinecart || entity instanceof FallingBlockEntity
+                || entity instanceof PrimedTnt || entity instanceof LightningBolt) {
             SPAWN_FADE_STARTS.remove(entity);
             return buffers;
         }
@@ -110,7 +114,8 @@ public final class EntityFadeClientState {
 
     public static void coraline$captureRemoval(ClientLevel level, Entity entity) {
         if (entity instanceof LocalPlayer || entity instanceof ItemEntity || entity instanceof Projectile
-                || entity instanceof Boat || entity instanceof AbstractMinecart
+                || entity instanceof Boat || entity instanceof AbstractMinecart || entity instanceof FallingBlockEntity
+                || entity instanceof PrimedTnt
                 || (entity instanceof Creeper creeper && creeper.getSwellDir() > 0
                 && creeper.getSwelling(Minecraft.getInstance().getFrameTime()) >= 1.0F)
                 || (entity instanceof PigTntDuck pigTnt && pigTnt.coraline$isTntPrimed())
