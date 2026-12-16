@@ -7,12 +7,16 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.particles.ParticleOptions;
 import net.zharok01.coralinesystems.client.entity.render.EntityFadeClientState;
 import net.zharok01.coralinesystems.client.weather.FogWeatherClientState;
 import net.zharok01.coralinesystems.client.weather.SunshowerClientState;
+import net.zharok01.coralinesystems.registry.CoralineParticles;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -20,6 +24,25 @@ import javax.annotation.Nonnull;
 
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
+
+    @ModifyArg(
+            method = "levelEvent",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V",
+                    ordinal = 0
+            ),
+            slice = @Slice(
+                    from = @At(
+                            value = "FIELD",
+                            target = "Lnet/minecraft/core/particles/ParticleTypes;FLAME:Lnet/minecraft/core/particles/SimpleParticleType;"
+                    )
+            ),
+            index = 0
+    )
+    private ParticleOptions coraline$useColoredSpawnBurstFlame(ParticleOptions particleOptions) {
+        return CoralineParticles.SPAWNER_FLAME.get();
+    }
 
     @Inject(
             method = "renderLevel",
