@@ -19,7 +19,7 @@ public final class RiverTerrainContext {
     private static final int DISTANCE_SEARCH_CELLS = 8;
     private static final int[] DISTANCE_SAMPLE_OFFSETS = {-BIOME_QUART_SIZE, 0, BIOME_QUART_SIZE};
     private static final int[] DISTANCE_SAMPLE_WEIGHTS = {1, 2, 1};
-    private static final double RIVER_BED_DEPTH = 3.0;
+    private static final double RIVER_BED_DEPTH = 1.0;
     private static final double BANK_FADE_DISTANCE = 32.0;
     private static final double BANK_RISE_PER_BLOCK = 1.0;
     private static final double BANK_EDGE_SMOOTHING = 4.0;
