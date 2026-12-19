@@ -15,21 +15,16 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public class CoralineMobsStatsList extends ObjectSelectionList<CoralineMobsStatsList.Entry> {
 
-    private static final int VANILLA_ROW_HEIGHT = 36;
     private static final int LIST_ROW_WIDTH = 220;
     private static final int SCROLLBAR_OFFSET_FROM_CENTER = 124;
     private static final int STAT_TEXT_LEFT_OFFSET = 12;
     private static final int MOB_NAME_LEFT_OFFSET = 2;
-    private static final int MOB_NAME_WRAP_WIDTH = 56;
-    private static final int STAT_TEXT_WRAP_WIDTH = 136;
-    private static final int TEXT_SECTION_SPACING = 2;
-    private static final int ROW_BOTTOM_SPACING = 9;
+    private static final int SCROLLBAR_GAP = 4;
     private static final int COLOR_BRIGHT = 16777215;
     private static final int COLOR_DIMMED = 9474192;
     private static final int COLOR_EMPTY = 6316128;
@@ -37,28 +32,18 @@ public class CoralineMobsStatsList extends ObjectSelectionList<CoralineMobsStats
     private final Screen screen;
 
     public CoralineMobsStatsList(Minecraft minecraft, Screen screen, StatsCounter stats) {
-        this(minecraft, screen, CoralineMobsStatsList.coraline$prepareRows(minecraft, stats));
-    }
-
-    private CoralineMobsStatsList(Minecraft minecraft, Screen screen, List<PreparedRow> rows) {
         super(
                 minecraft,
                 screen.width,
                 screen.height,
                 CoralineScreenLayout.STATS_LIST_TOP,
                 screen.height - CoralineScreenLayout.LIST_BOTTOM_OFFSET,
-                CoralineMobsStatsList.coraline$calculateRowHeight(minecraft.font, rows)
+                minecraft.font.lineHeight
         );
         this.screen = screen;
-        for (PreparedRow row : rows) {
-            this.addEntry(new Entry(row));
-        }
-    }
 
-    private static List<PreparedRow> coraline$prepareRows(Minecraft minecraft, StatsCounter stats) {
-        List<PreparedRow> rows = new ArrayList<>();
+        int textWidth = SCROLLBAR_OFFSET_FROM_CENTER - (-LIST_ROW_WIDTH / 2 + STAT_TEXT_LEFT_OFFSET) - SCROLLBAR_GAP;
         Font font = minecraft.font;
-
         for (EntityType<?> entityType : BuiltInRegistries.ENTITY_TYPE) {
             int kills = stats.getValue(Stats.ENTITY_KILLED, entityType);
             int killedBy = stats.getValue(Stats.ENTITY_KILLED_BY, entityType);
@@ -71,30 +56,18 @@ public class CoralineMobsStatsList extends ObjectSelectionList<CoralineMobsStats
                         ? Component.translatable("stat_type.minecraft.killed_by.none", mobName)
                         : Component.translatable("stat_type.minecraft.killed_by", mobName, killedBy);
 
-                rows.add(new PreparedRow(
-                        font.split(mobName, MOB_NAME_WRAP_WIDTH),
-                        font.split(killsText, STAT_TEXT_WRAP_WIDTH),
-                        kills > 0,
-                        font.split(killedByText, STAT_TEXT_WRAP_WIDTH),
-                        killedBy > 0,
-                        killsText,
-                        killedByText
-                ));
+                this.coraline$addLines(font.split(mobName, textWidth), mobName, COLOR_BRIGHT, MOB_NAME_LEFT_OFFSET);
+                this.coraline$addLines(font.split(killsText, textWidth), killsText, kills > 0 ? COLOR_DIMMED : COLOR_EMPTY, STAT_TEXT_LEFT_OFFSET);
+                this.coraline$addLines(font.split(killedByText, textWidth), killedByText, killedBy > 0 ? COLOR_DIMMED : COLOR_EMPTY, STAT_TEXT_LEFT_OFFSET);
+                this.addEntry(new Entry(CommonComponents.EMPTY, CommonComponents.EMPTY, COLOR_BRIGHT, MOB_NAME_LEFT_OFFSET));
             }
         }
-
-        return rows;
     }
 
-    private static int coraline$calculateRowHeight(Font font, List<PreparedRow> rows) {
-        int maxRowHeight = VANILLA_ROW_HEIGHT;
-        for (PreparedRow row : rows) {
-            int contentHeight = 1 + row.coraline$lineCount() * font.lineHeight + TEXT_SECTION_SPACING * 2;
-            if (contentHeight > VANILLA_ROW_HEIGHT) {
-                maxRowHeight = Math.max(maxRowHeight, contentHeight + ROW_BOTTOM_SPACING);
-            }
+    private void coraline$addLines(List<FormattedCharSequence> lines, Component narration, int color, int leftOffset) {
+        for (FormattedCharSequence line : lines) {
+            this.addEntry(new Entry(line, narration, color, leftOffset));
         }
-        return maxRowHeight;
     }
 
     @Override
@@ -114,50 +87,36 @@ public class CoralineMobsStatsList extends ObjectSelectionList<CoralineMobsStats
 
     @OnlyIn(Dist.CLIENT)
     public class Entry extends ObjectSelectionList.Entry<Entry> {
-        private final PreparedRow row;
+        private final FormattedCharSequence text;
+        private final Component narration;
+        private final int color;
+        private final int leftOffset;
 
-        private Entry(PreparedRow row) {
-            this.row = row;
+        private Entry(Component text, Component narration, int color, int leftOffset) {
+            this(text.getVisualOrderText(), narration, color, leftOffset);
+        }
+
+        private Entry(FormattedCharSequence text, Component narration, int color, int leftOffset) {
+            this.text = text;
+            this.narration = narration;
+            this.color = color;
+            this.leftOffset = leftOffset;
         }
 
         @Override
         public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-            Font font = CoralineMobsStatsList.this.minecraft.font;
-            int y = top + 1;
-            y = this.coraline$drawLines(guiGraphics, font, this.row.mobName(), left + MOB_NAME_LEFT_OFFSET, y, COLOR_BRIGHT, TEXT_SECTION_SPACING);
-            y = this.coraline$drawLines(guiGraphics, font, this.row.kills(), left + STAT_TEXT_LEFT_OFFSET, y, this.row.hasKills() ? COLOR_DIMMED : COLOR_EMPTY, TEXT_SECTION_SPACING);
-            this.coraline$drawLines(guiGraphics, font, this.row.killedBy(), left + STAT_TEXT_LEFT_OFFSET, y, this.row.wasKilledBy() ? COLOR_DIMMED : COLOR_EMPTY, 0);
-        }
-
-        private int coraline$drawLines(GuiGraphics guiGraphics, Font font, List<FormattedCharSequence> lines, int x, int y, int color, int spacingAfter) {
-            for (FormattedCharSequence line : lines) {
-                guiGraphics.drawString(font, line, x, y, color);
-                y += font.lineHeight;
-            }
-            return y + spacingAfter;
+            guiGraphics.drawString(
+                    CoralineMobsStatsList.this.minecraft.font,
+                    this.text,
+                    left + this.leftOffset,
+                    top + 1,
+                    this.color
+            );
         }
 
         @Override
         public Component getNarration() {
-            Component statsNarration = Component.empty()
-                    .append(this.row.killsText())
-                    .append(CommonComponents.SPACE)
-                    .append(this.row.killedByText());
-            return Component.translatable("narrator.select", statsNarration);
-        }
-    }
-
-    private record PreparedRow(
-            List<FormattedCharSequence> mobName,
-            List<FormattedCharSequence> kills,
-            boolean hasKills,
-            List<FormattedCharSequence> killedBy,
-            boolean wasKilledBy,
-            Component killsText,
-            Component killedByText
-    ) {
-        private int coraline$lineCount() {
-            return this.mobName.size() + this.kills.size() + this.killedBy.size();
+            return this.narration;
         }
     }
 }
