@@ -14,6 +14,7 @@ import net.zharok01.coralinesystems.worldgen.feature.ExcavationSiteFeature;
 import net.zharok01.coralinesystems.worldgen.feature.FallenTreeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LabyrinthFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LargeLakeFeature;
+import net.zharok01.coralinesystems.worldgen.feature.LegacyFancyOakFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MagmaConversionFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeonFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MixedMushroomFeature;
@@ -95,6 +96,11 @@ public class CoralineFeatures {
 	public static final RegistryObject<Feature<LargeLakeConfiguration>> LARGE_LAKE = FEATURES.register(
 			"large_lake",
 			() -> new LargeLakeFeature(LargeLakeConfiguration.CODEC)
+	);
+
+	public static final RegistryObject<Feature<NoneFeatureConfiguration>> LEGACY_FANCY_OAK = FEATURES.register(
+			"legacy_fancy_oak",
+			() -> new LegacyFancyOakFeature(NoneFeatureConfiguration.CODEC)
 	);
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> PHANTOM_TUNNEL = FEATURES.register(
