@@ -3,7 +3,9 @@ package net.zharok01.coralinesystems.event;
 import com.github.alexthe666.alexsmobs.entity.AMEntityRegistry;
 import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +32,7 @@ import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -109,6 +113,32 @@ public class CoralineCommonForgeEvents {
         if (!wolf.level().dimension().equals(RediscoveredDimensions.skylandsKey())) return;
 
         event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("null")
+    public static void coraline$preventOutboundPortalTravel(EntityTravelToDimensionEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (player.level().dimension() != Level.OVERWORLD) return;
+
+        var destination = event.getDimension();
+        if (destination != Level.NETHER && !destination.equals(RediscoveredDimensions.skylandsKey())) return;
+        if (!(player.level() instanceof ServerLevel level)) return;
+
+        event.setCanceled(true);
+        BlockPos pos = player.blockPosition();
+        level.playSound(null, pos, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 1.25F);
+        level.sendParticles(
+                ParticleTypes.POOF,
+                player.getX(),
+                player.getY() + player.getBbHeight() * 0.5,
+                player.getZ(),
+                10,
+                0.25,
+                0.35,
+                0.25,
+                0.02
+        );
     }
 
     @SubscribeEvent
