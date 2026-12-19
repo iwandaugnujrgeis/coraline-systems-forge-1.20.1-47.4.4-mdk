@@ -60,6 +60,8 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = CoralineSystems.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MirrorReflectionRenderer {
 
+    private static final boolean MIRROR_REFLECTION_ENABLED = false; // Disabled this for now, getting some framerate drop issues :(
+    
     private static final int MIRROR_SCAN_RADIUS = 6;
     private static final int REFLECTION_DEPTH = 6;
     private static final double MIRROR_FACE_INSET = 2.0 / 16.0;
@@ -76,6 +78,9 @@ public final class MirrorReflectionRenderer {
 
     @SubscribeEvent
     public static void coraline$registerShaders(RegisterShadersEvent event) throws IOException {
+        if (!MIRROR_REFLECTION_ENABLED) {
+            return;
+        }
         event.registerShader(
                 new ShaderInstance(event.getResourceProvider(), CoralineSystems.of("mirror_reflection"),
                         DefaultVertexFormat.POSITION_COLOR),
@@ -84,6 +89,9 @@ public final class MirrorReflectionRenderer {
 
     @SubscribeEvent
     public static void coraline$onClientSetup(FMLClientSetupEvent event) {
+        if (!MIRROR_REFLECTION_ENABLED) {
+            return;
+        }
         event.enqueueWork(() -> MinecraftForge.EVENT_BUS.addListener(
                 MirrorReflectionRenderer::coraline$onRenderLevelStage));
     }

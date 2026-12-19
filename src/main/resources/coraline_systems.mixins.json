@@ -53,7 +53,7 @@
     "client.LivingEntityRendererNameTagMixin",
     "client.LivingEntityMirrorRendererMixin",
     "client.MirrorRendererMixin",
-    "client.MinecraftMirrorRenderTargetMixin",
+    // "client.MinecraftMirrorRenderTargetMixin", // Uncomment to bring mirror reflections back!
     "client.MipmapShaderUniformMixin",
     "client.NostalgicTweaksDebugConfigMixin",
     "client.ParticleEngineMixin",
