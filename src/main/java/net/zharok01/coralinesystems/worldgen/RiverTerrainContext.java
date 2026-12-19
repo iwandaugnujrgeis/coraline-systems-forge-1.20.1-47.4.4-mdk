@@ -34,9 +34,20 @@ public final class RiverTerrainContext {
     private static final double SHORE_DETAIL_NOISE_SCALE = 0.08;
     private static final double SHORE_ROUGHNESS_FADE_START = 2.0;
     private static final double SHORE_ROUGHNESS_FADE_END = 12.0;
+    private static final double CHANNEL_WARP_SCALE = 0.01;
+    private static final double CHANNEL_WARP_AMPLITUDE = 10.0;
+    private static final double RIVER_WIDTH_BROAD_NOISE_SCALE = 0.012;
+    private static final double RIVER_WIDTH_DETAIL_NOISE_SCALE = 0.035;
+    private static final double RIVER_WIDTH_VARIATION_AMPLITUDE = 4.0;
+    private static final double RIVER_BAY_THRESHOLD = 0.35;
+    private static final double RIVER_BAY_AMPLITUDE = 4.0;
+    private static final double RIVER_WIDTH_FADE_START = 16.0;
     private static final double DENSITY_SCALE = 8.0;
     private static final long RIVERBED_NOISE_SEED_SALT = 0x6A09E667F3BCC909L;
     private static final long SHORE_NOISE_SEED_SALT = 0xBB67AE8584CAA73BL;
+    private static final long CHANNEL_WARP_X_SEED_SALT = 0x3C6EF372FE94F82BL;
+    private static final long CHANNEL_WARP_Z_SEED_SALT = 0xA54FF53A5F1D36F1L;
+    private static final long RIVER_WIDTH_NOISE_SEED_SALT = 0x510E527FADE682D1L;
     private static final ThreadLocal<SampleState> SAMPLE_STATE =
             ThreadLocal.withInitial(SampleState::new);
 
@@ -68,6 +79,9 @@ public final class RiverTerrainContext {
             state.worldSeed = worldSeed;
             state.riverbedNoise = new SimplexNoise(new Random(worldSeed ^ RIVERBED_NOISE_SEED_SALT));
             state.shoreNoise = new SimplexNoise(new Random(worldSeed ^ SHORE_NOISE_SEED_SALT));
+            state.channelWarpXNoise = new SimplexNoise(new Random(worldSeed ^ CHANNEL_WARP_X_SEED_SALT));
+            state.channelWarpZNoise = new SimplexNoise(new Random(worldSeed ^ CHANNEL_WARP_Z_SEED_SALT));
+            state.riverWidthNoise = new SimplexNoise(new Random(worldSeed ^ RIVER_WIDTH_NOISE_SEED_SALT));
         }
 
         state.noiseSampler = noiseSampler;
@@ -231,7 +245,42 @@ public final class RiverTerrainContext {
                 -BANK_FADE_DISTANCE,
                 weightedDistance / totalWeight + DISTANCE_SMOOTHING_BIAS
         );
-        return coraline$roughenShoreline(state, blockX, blockZ, smoothedDistance);
+        double variableWidthDistance = coraline$varyRiverWidth(state, blockX, blockZ, smoothedDistance);
+        return coraline$roughenShoreline(state, blockX, blockZ, variableWidthDistance);
+    }
+
+    private static double coraline$varyRiverWidth(
+            SampleState state,
+            int blockX,
+            int blockZ,
+            double signedDistance
+    ) {
+        double widthWeight = 1.0 - coraline$smootherstep(
+                RIVER_WIDTH_FADE_START,
+                BANK_FADE_DISTANCE,
+                Math.abs(signedDistance)
+        );
+        if (widthWeight == 0.0) {
+            return signedDistance;
+        }
+
+        double broadNoise = state.riverWidthNoise.sample(
+                blockX,
+                blockZ,
+                RIVER_WIDTH_BROAD_NOISE_SCALE,
+                RIVER_WIDTH_BROAD_NOISE_SCALE
+        );
+        double detailNoise = state.riverWidthNoise.sample(
+                blockX,
+                blockZ,
+                RIVER_WIDTH_DETAIL_NOISE_SCALE,
+                RIVER_WIDTH_DETAIL_NOISE_SCALE
+        );
+        double variation = Math.max(-1.0, Math.min(1.0, broadNoise * 0.75 + detailNoise * 0.25));
+        double bayWeight = coraline$smootherstep(RIVER_BAY_THRESHOLD, 0.8, broadNoise);
+        double widthOffset = variation * RIVER_WIDTH_VARIATION_AMPLITUDE
+                + bayWeight * RIVER_BAY_AMPLITUDE;
+        return signedDistance + widthOffset * widthWeight;
     }
 
     private static double coraline$roughenShoreline(
@@ -270,10 +319,22 @@ public final class RiverTerrainContext {
             int blockX,
             int blockZ
     ) {
-        int quartX = Math.floorDiv(blockX, BIOME_QUART_SIZE);
-        int quartZ = Math.floorDiv(blockZ, BIOME_QUART_SIZE);
-        double sampleX = blockX + 0.5;
-        double sampleZ = blockZ + 0.5;
+        double warpedX = blockX + state.channelWarpXNoise.sample(
+                blockX,
+                blockZ,
+                CHANNEL_WARP_SCALE,
+                CHANNEL_WARP_SCALE
+        ) * CHANNEL_WARP_AMPLITUDE;
+        double warpedZ = blockZ + state.channelWarpZNoise.sample(
+                blockX,
+                blockZ,
+                CHANNEL_WARP_SCALE,
+                CHANNEL_WARP_SCALE
+        ) * CHANNEL_WARP_AMPLITUDE;
+        double sampleX = warpedX + 0.5;
+        double sampleZ = warpedZ + 0.5;
+        int quartX = (int) Math.floor(sampleX / BIOME_QUART_SIZE);
+        int quartZ = (int) Math.floor(sampleZ / BIOME_QUART_SIZE);
         double nearestRiverSquared = Double.POSITIVE_INFINITY;
         double nearestNonRiverSquared = Double.POSITIVE_INFINITY;
 
@@ -334,6 +395,9 @@ public final class RiverTerrainContext {
         private final Map<Long, Double> signedDistances = new HashMap<>();
         private SimplexNoise riverbedNoise;
         private SimplexNoise shoreNoise;
+        private SimplexNoise channelWarpXNoise;
+        private SimplexNoise channelWarpZNoise;
+        private SimplexNoise riverWidthNoise;
         private ChunkProviderNoise provider;
         private ChunkProviderForcedHeight chunkProvider;
         private NoiseSampler noiseSampler;
