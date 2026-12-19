@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,6 +48,7 @@ import net.zharok01.coralinesystems.registry.CoralineBlocks;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -110,7 +112,7 @@ public final class MirrorReflectionRenderer {
             MirrorPlane plane = entry.getKey();
             List<BlockPos> mirrorBlocks = entry.getValue();
             List<SceneBlock> sceneBlocks = coraline$collectSceneBlocks(
-                    minecraft.level, plane, mirrorBlocks, camera.getPosition());
+                    minecraft.level, plane, mirrorBlocks);
             if (sceneBlocks.isEmpty()) {
                 continue;
             }
@@ -120,7 +122,7 @@ public final class MirrorReflectionRenderer {
 
             coraline$prepareReflectionTarget(minecraft.getMainRenderTarget());
             coraline$renderReflectionScene(
-                    minecraft, minecraft.level, plane, sceneBlocks, camera, player, camera.getPosition(),
+                    minecraft, minecraft.level, plane, sceneBlocks, camera, player,
                     event.getPartialTick());
             minecraft.getMainRenderTarget().bindWrite(true);
             coraline$renderMirrorFaces(
@@ -133,6 +135,7 @@ public final class MirrorReflectionRenderer {
             ClientLevel level, Camera camera, RenderLevelStageEvent event, Vec3 playerPosition) {
         Map<MirrorPlane, List<BlockPos>> surfaces = new LinkedHashMap<>();
         BlockPos.MutableBlockPos scanPosition = new BlockPos.MutableBlockPos();
+        Vec3 cameraPosition = camera.getPosition();
         int centerX = Mth.floor(playerPosition.x);
         int centerY = Mth.floor(playerPosition.y);
         int centerZ = Mth.floor(playerPosition.z);
@@ -152,13 +155,17 @@ public final class MirrorReflectionRenderer {
 
                     Direction.Axis portalAxis = state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
                     Direction.Axis normalAxis = coraline$normalAxis(portalAxis);
-                    double distance = coraline$distanceToMirror(scanPosition, normalAxis, playerPosition);
+                    int coordinate = normalAxis == Direction.Axis.X ? x : z;
+                    double cameraCoordinate = normalAxis == Direction.Axis.X
+                            ? cameraPosition.x
+                            : cameraPosition.z;
+                    int side = cameraCoordinate >= coordinate + 0.5 ? 1 : -1;
+                    MirrorPlane plane = new MirrorPlane(normalAxis, coordinate, side);
+                    double distance = coraline$distanceToMirror(
+                            scanPosition, normalAxis, side, playerPosition);
                     if (distance >= MIRROR_SCAN_RADIUS) {
                         continue;
                     }
-
-                    int coordinate = normalAxis == Direction.Axis.X ? x : z;
-                    MirrorPlane plane = new MirrorPlane(normalAxis, coordinate);
                     surfaces.computeIfAbsent(plane, ignored -> new ArrayList<>()).add(scanPosition.immutable());
                 }
             }
@@ -170,30 +177,28 @@ public final class MirrorReflectionRenderer {
         return portalAxis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
     }
 
-    private static double coraline$distanceToMirror(BlockPos pos, Direction.Axis axis, Vec3 point) {
+    private static double coraline$distanceToMirror(
+            BlockPos pos, Direction.Axis axis, int side, Vec3 point) {
         double x = axis == Direction.Axis.X
-                ? coraline$mirrorFaceCoordinate(pos.getX(), point.x)
+                ? coraline$mirrorSurfacePosition(pos.getX(), side)
                 : Mth.clamp(point.x, pos.getX(), pos.getX() + 1.0);
         double y = Mth.clamp(point.y, pos.getY(), pos.getY() + 1.0);
         double z = axis == Direction.Axis.Z
-                ? coraline$mirrorFaceCoordinate(pos.getZ(), point.z)
+                ? coraline$mirrorSurfacePosition(pos.getZ(), side)
                 : Mth.clamp(point.z, pos.getZ(), pos.getZ() + 1.0);
         return point.distanceTo(new Vec3(x, y, z));
     }
 
-    private static double coraline$mirrorFaceCoordinate(int blockCoordinate, double pointCoordinate) {
-        double cellCenter = blockCoordinate + 0.5;
-        double facing = pointCoordinate >= cellCenter ? 1.0 : -1.0;
-        return cellCenter + facing * MIRROR_FACE_INSET;
+    private static double coraline$mirrorSurfacePosition(int blockCoordinate, int side) {
+        return blockCoordinate + 0.5 + side * MIRROR_FACE_INSET;
     }
 
-    private static double coraline$reflectionPlanePosition(MirrorPlane plane, Vec3 point) {
-        double pointCoordinate = plane.axis() == Direction.Axis.X ? point.x : point.z;
-        return coraline$mirrorFaceCoordinate(plane.coordinate(), pointCoordinate);
+    private static double coraline$reflectionPlanePosition(MirrorPlane plane) {
+        return coraline$mirrorSurfacePosition(plane.coordinate(), plane.side());
     }
 
     private static List<SceneBlock> coraline$collectSceneBlocks(
-            ClientLevel level, MirrorPlane plane, List<BlockPos> mirrorBlocks, Vec3 viewerPosition) {
+            ClientLevel level, MirrorPlane plane, List<BlockPos> mirrorBlocks) {
         int minimumY = mirrorBlocks.stream().mapToInt(BlockPos::getY).min().orElseThrow();
         int maximumY = mirrorBlocks.stream().mapToInt(BlockPos::getY).max().orElseThrow();
         int minimumTangent = mirrorBlocks.stream()
@@ -204,22 +209,19 @@ public final class MirrorReflectionRenderer {
                 .mapToInt(pos -> plane.axis() == Direction.Axis.X ? pos.getZ() : pos.getX())
                 .max()
                 .orElseThrow();
-        double planePosition = plane.coordinate() + 0.5;
-        int side = (plane.axis() == Direction.Axis.X ? viewerPosition.x : viewerPosition.z) >= planePosition
-                ? 1
-                : -1;
+        int side = plane.side();
         int minimumX;
         int maximumX;
         int minimumZ;
         int maximumZ;
         if (plane.axis() == Direction.Axis.X) {
-            minimumX = side > 0 ? plane.coordinate() + 1 : plane.coordinate() - REFLECTION_DEPTH;
-            maximumX = side > 0 ? plane.coordinate() + REFLECTION_DEPTH : plane.coordinate() - 1;
+            minimumX = side > 0 ? plane.coordinate() : plane.coordinate() - REFLECTION_DEPTH;
+            maximumX = side > 0 ? plane.coordinate() + REFLECTION_DEPTH : plane.coordinate();
             minimumZ = minimumTangent - REFLECTION_DEPTH;
             maximumZ = maximumTangent + REFLECTION_DEPTH;
         } else {
-            minimumZ = side > 0 ? plane.coordinate() + 1 : plane.coordinate() - REFLECTION_DEPTH;
-            maximumZ = side > 0 ? plane.coordinate() + REFLECTION_DEPTH : plane.coordinate() - 1;
+            minimumZ = side > 0 ? plane.coordinate() : plane.coordinate() - REFLECTION_DEPTH;
+            maximumZ = side > 0 ? plane.coordinate() + REFLECTION_DEPTH : plane.coordinate();
             minimumX = minimumTangent - REFLECTION_DEPTH;
             maximumX = maximumTangent + REFLECTION_DEPTH;
         }
@@ -273,7 +275,6 @@ public final class MirrorReflectionRenderer {
             List<SceneBlock> sceneBlocks,
             Camera camera,
             Entity viewerEntity,
-            Vec3 viewerPosition,
             float partialTick) {
         TextureTarget target = coraline$reflectionTarget;
         target.bindWrite(true);
@@ -284,9 +285,40 @@ public final class MirrorReflectionRenderer {
         modelViewStack.pushPose();
         modelViewStack.setIdentity();
         RenderSystem.applyModelViewMatrix();
+        Matrix4f originalProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting originalSorting = RenderSystem.getVertexSorting();
         coraline$renderingReflectionScene = true;
 
         try {
+            Matrix3f viewRotation = new Matrix3f(RenderSystem.getInverseViewRotationMatrix()).invert();
+            boolean axisX = plane.axis() == Direction.Axis.X;
+            Vector3f clipNormal = viewRotation.transform(new Vector3f(
+                    axisX ? -plane.side() : 0.0F,
+                    0.0F,
+                    axisX ? 0.0F : -plane.side()));
+            double cameraAxis = axisX ? camera.getPosition().x : camera.getPosition().z;
+            Vector4f clipPlane = new Vector4f(
+                    clipNormal,
+                    (float) (plane.side() * (coraline$reflectionPlanePosition(plane) - cameraAxis)));
+            Vector4f farCorner = new Vector4f(
+                    Math.signum(clipPlane.x),
+                    Math.signum(clipPlane.y),
+                    1.0F,
+                    1.0F);
+            new Matrix4f(originalProjection).invert().transform(farCorner);
+            // ASSUMPTION: the active world projection is perspective, as in the normal GameRenderer camera pass.
+            float clipPlaneDot = clipPlane.dot(farCorner);
+            if (!Float.isFinite(clipPlaneDot) || clipPlaneDot <= 1.0E-6F) {
+                throw new IllegalStateException("Unable to clip the mirror plane against the active projection");
+            }
+            float clipScale = 2.0F / clipPlaneDot;
+            Matrix4f obliqueProjection = new Matrix4f(originalProjection)
+                    .m02(clipScale * clipPlane.x - originalProjection.m03())
+                    .m12(clipScale * clipPlane.y - originalProjection.m13())
+                    .m22(clipScale * clipPlane.z - originalProjection.m23())
+                    .m32(clipScale * clipPlane.w - originalProjection.m33());
+            RenderSystem.setProjectionMatrix(obliqueProjection, originalSorting);
+
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
@@ -327,7 +359,7 @@ public final class MirrorReflectionRenderer {
             // ASSUMPTION: Fabulous transparency uses a separate target this scratch pass cannot composite.
             if (!Minecraft.useShaderTransparency()) {
                 coraline$renderEntities(
-                        minecraft, level, plane, sceneBlocks, camera, viewerEntity, viewerPosition,
+                        minecraft, level, plane, sceneBlocks, camera, viewerEntity,
                         partialTick, cameraPose, buffers);
                 coraline$renderBlockEntities(
                         minecraft, level, plane, sceneBlocks, camera, partialTick, cameraPose, buffers);
@@ -335,6 +367,7 @@ public final class MirrorReflectionRenderer {
             buffers.coraline$endBatch();
         } finally {
             coraline$renderingReflectionScene = false;
+            RenderSystem.setProjectionMatrix(originalProjection, originalSorting);
             modelViewStack.popPose();
             RenderSystem.applyModelViewMatrix();
             minecraft.getMainRenderTarget().bindWrite(true);
@@ -355,9 +388,9 @@ public final class MirrorReflectionRenderer {
         double reflectedX = pos.getX();
         double reflectedZ = pos.getZ();
         if (plane.axis() == Direction.Axis.X) {
-            reflectedX = 2.0 * coraline$reflectionPlanePosition(plane, cameraPosition) - pos.getX();
+            reflectedX = 2.0 * coraline$reflectionPlanePosition(plane) - pos.getX();
         } else {
-            reflectedZ = 2.0 * coraline$reflectionPlanePosition(plane, cameraPosition) - pos.getZ();
+            reflectedZ = 2.0 * coraline$reflectionPlanePosition(plane) - pos.getZ();
         }
 
         poseStack.translate(
@@ -393,7 +426,7 @@ public final class MirrorReflectionRenderer {
             modelViewStack.mulPoseMatrix(new Matrix4f().set(cameraRotation));
             Vec3 cameraPosition = camera.getPosition();
             modelViewStack.translate(-cameraPosition.x, -cameraPosition.y, -cameraPosition.z);
-            double planePosition = coraline$reflectionPlanePosition(plane, cameraPosition);
+            double planePosition = coraline$reflectionPlanePosition(plane);
             if (plane.axis() == Direction.Axis.X) {
                 modelViewStack.translate(2.0 * planePosition, 0.0, 0.0);
                 modelViewStack.mulPoseMatrix(new Matrix4f().scaling(-1.0F, 1.0F, 1.0F));
@@ -422,7 +455,6 @@ public final class MirrorReflectionRenderer {
             List<SceneBlock> sceneBlocks,
             Camera camera,
             Entity viewerEntity,
-            Vec3 viewerPosition,
             float partialTick,
             PoseStack poseStack,
             ReflectionBufferSource buffers) {
@@ -431,12 +463,8 @@ public final class MirrorReflectionRenderer {
         EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
         dispatcher.prepare(level, camera, viewerEntity);
         Vec3 cameraPosition = camera.getPosition();
-        double viewerCoordinate = plane.axis() == Direction.Axis.X ? viewerPosition.x : viewerPosition.z;
-        double planeCenter = plane.coordinate() + 0.5;
-        double planePosition = coraline$mirrorFaceCoordinate(plane.coordinate(), viewerCoordinate);
-        double viewerSide = viewerCoordinate >= planeCenter
-                ? 1.0
-                : -1.0;
+        double planePosition = coraline$reflectionPlanePosition(plane);
+        int viewerSide = plane.side();
 
         for (Entity entity : level.entitiesForRendering()) {
             if (entity != viewerEntity && !entitySearchBounds.intersects(entity.getBoundingBox())) {
@@ -458,7 +486,7 @@ public final class MirrorReflectionRenderer {
             double x = Mth.lerp(partialTick, entity.xOld, entity.getX());
             double y = Mth.lerp(partialTick, entity.yOld, entity.getY());
             double z = Mth.lerp(partialTick, entity.zOld, entity.getZ());
-            Vec3 reflectedPosition = coraline$reflectPosition(new Vec3(x, y, z), plane, cameraPosition);
+            Vec3 reflectedPosition = coraline$reflectPosition(new Vec3(x, y, z), plane);
             poseStack.pushPose();
             poseStack.translate(
                     reflectedPosition.x - cameraPosition.x,
@@ -499,7 +527,7 @@ public final class MirrorReflectionRenderer {
             }
 
             Vec3 reflectedPosition = coraline$reflectPosition(
-                    Vec3.atLowerCornerOf(sceneBlock.pos()), plane, cameraPosition);
+                    Vec3.atLowerCornerOf(sceneBlock.pos()), plane);
             poseStack.pushPose();
             poseStack.translate(
                     reflectedPosition.x - cameraPosition.x,
@@ -518,8 +546,8 @@ public final class MirrorReflectionRenderer {
                 plane.axis() == Direction.Axis.Z ? -1.0F : 1.0F));
     }
 
-    private static Vec3 coraline$reflectPosition(Vec3 position, MirrorPlane plane, Vec3 cameraPosition) {
-        double planePosition = coraline$reflectionPlanePosition(plane, cameraPosition);
+    private static Vec3 coraline$reflectPosition(Vec3 position, MirrorPlane plane) {
+        double planePosition = coraline$reflectionPlanePosition(plane);
         return plane.axis() == Direction.Axis.X
                 ? new Vec3(2.0 * planePosition - position.x, position.y, position.z)
                 : new Vec3(position.x, position.y, 2.0 * planePosition - position.z);
@@ -564,16 +592,14 @@ public final class MirrorReflectionRenderer {
 
         for (BlockPos pos : mirrorBlocks) {
             double distance = coraline$distanceToMirror(
-                    pos, plane.axis(), playerPosition);
+                    pos, plane.axis(), plane.side(), playerPosition);
             float fade = coraline$fade(distance);
             if (fade <= 0.0F) {
                 continue;
             }
 
-            double surfaceCoordinate = coraline$reflectionPlanePosition(plane, cameraPosition);
-            double facing = (plane.axis() == Direction.Axis.X ? cameraPosition.x : cameraPosition.z)
-                    >= plane.coordinate() + 0.5 ? 1.0 : -1.0;
-            double drawCoordinate = surfaceCoordinate + facing * MIRROR_OVERLAY_CLEARANCE;
+            double surfaceCoordinate = coraline$reflectionPlanePosition(plane);
+            double drawCoordinate = surfaceCoordinate + plane.side() * MIRROR_OVERLAY_CLEARANCE;
             if (plane.axis() == Direction.Axis.X) {
                 coraline$addMirrorQuad(
                         buffer, pos, drawCoordinate, viewRotation, cameraPosition, fade, true);
@@ -688,7 +714,7 @@ public final class MirrorReflectionRenderer {
         }
     }
 
-    private record MirrorPlane(Direction.Axis axis, int coordinate) {
+    private record MirrorPlane(Direction.Axis axis, int coordinate, int side) {
     }
 
     private record SceneBlock(BlockPos pos, BlockState state, ModelData modelData) {

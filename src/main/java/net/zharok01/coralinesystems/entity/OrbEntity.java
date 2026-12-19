@@ -1,7 +1,6 @@
 package net.zharok01.coralinesystems.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -123,7 +122,7 @@ public class OrbEntity extends FlyingMob implements Enemy {
     private void despawnWithoutLoot() {
         ServerLevel serverLevel = (ServerLevel) this.level();
         serverLevel.sendParticles(
-                ParticleTypes.POOF,
+                CoralineParticles.ORB_SPARKLE.get(),
                 this.getX(), this.getY() + 0.5D, this.getZ(),
                 20,
                 0.3D, 0.3D, 0.3D,
@@ -140,7 +139,7 @@ public class OrbEntity extends FlyingMob implements Enemy {
         if (!this.level().isClientSide) {
             ServerLevel serverLevel = (ServerLevel) this.level();
             serverLevel.sendParticles(
-                    ParticleTypes.CLOUD,
+                    CoralineParticles.ORB_SPARKLE.get(),
                     this.getX(), this.getY() + 0.5D, this.getZ(),
                     12,
                     0.3D, 0.3D, 0.3D,
@@ -198,7 +197,7 @@ public class OrbEntity extends FlyingMob implements Enemy {
             ServerLevel serverLevel = (ServerLevel) this.level();
             this.playForceFieldBurst(0.0F, 10.0F, 1.0F, 0.0F);
             serverLevel.sendParticles(
-                    ParticleTypes.POOF,
+                    CoralineParticles.ORB_SPARKLE.get(),
                     this.getX(), this.getY() + 0.5D, this.getZ(),
                     20,
                     0.3D, 0.3D, 0.3D,

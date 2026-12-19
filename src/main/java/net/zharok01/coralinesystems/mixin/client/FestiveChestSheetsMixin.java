@@ -3,6 +3,7 @@ package net.zharok01.coralinesystems.mixin.client;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.zharok01.coralinesystems.client.FestiveSeason;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,12 +18,14 @@ public abstract class FestiveChestSheetsMixin {
             method = "chooseMaterial(Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/level/block/state/properties/ChestType;Z)Lnet/minecraft/client/resources/model/Material;",
             at = @At("HEAD"),
             cancellable = true)
-    private static void coraline$useFestiveMaterialForEveryChest(
+    private static void coraline$useFestiveMaterialForVanillaChests(
             BlockEntity blockEntity,
             ChestType chestType,
             boolean holiday,
             CallbackInfoReturnable<Material> cir) {
-        if (!FestiveSeason.coraline$isActive()) {
+        if (!FestiveSeason.coraline$isActive()
+                || (blockEntity.getType() != BlockEntityType.CHEST
+                && blockEntity.getType() != BlockEntityType.TRAPPED_CHEST)) {
             return;
         }
 

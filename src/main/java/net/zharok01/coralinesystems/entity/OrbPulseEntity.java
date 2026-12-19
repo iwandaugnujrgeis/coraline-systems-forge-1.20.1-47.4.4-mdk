@@ -1,7 +1,6 @@
 package net.zharok01.coralinesystems.entity;
 
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -118,7 +117,7 @@ public class OrbPulseEntity extends SmallFireball {
                 0.15D
         );
         serverLevel.sendParticles(
-                ParticleTypes.CLOUD,
+                CoralineParticles.ORB_SPARKLE.get(),
                 pos.x, pos.y, pos.z,
                 16,
                 0.3D, 0.3D, 0.3D,

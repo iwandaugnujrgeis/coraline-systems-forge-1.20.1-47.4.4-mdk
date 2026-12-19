@@ -109,6 +109,8 @@
     "compat.embeddium.MipmapSliderControlMixin",
     "compat.embeddium.PortalBlockRendererMixin",
     "compat.embeddium.ShaderLoaderMixin",
+    "compat.foglooksgoodnow.ClientEventsMixin",
+    "compat.foglooksgoodnow.FoggySkyRendererMixin",
     "compat.friendsandfoes.MoobloomMixin",
     "compat.nostalgic_tweaks.ScreenDisconnectMixin",
     "compat.nostalgic_tweaks.StaminaRendererMixin",

@@ -110,7 +110,7 @@ public class CoralineCommonForgeEvents {
     public static void onWolfChangeTarget(LivingChangeTargetEvent event) {
         if (!(event.getEntity() instanceof Wolf wolf)) return;
         if (!(event.getNewTarget() instanceof Sheep)) return;
-        if (!wolf.level().dimension().equals(RediscoveredDimensions.skylandsKey())) return;
+        if (!wolf.level().dimensionType().effectsLocation().equals(RediscoveredDimensions.skylandsKey().location())) return;
 
         event.setCanceled(true);
     }

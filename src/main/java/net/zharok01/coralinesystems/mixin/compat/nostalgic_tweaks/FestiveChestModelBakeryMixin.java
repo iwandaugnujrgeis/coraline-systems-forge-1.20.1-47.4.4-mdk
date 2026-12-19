@@ -11,9 +11,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(value = ModelBakery.class, priority = 1000)
 public abstract class FestiveChestModelBakeryMixin {
 
+    private static final boolean ENABLE_FESTIVE_TRAPPED_AND_ENDER_CHESTS = false;
+
     @ModifyVariable(method = "loadBlockModel", argsOnly = true, ordinal = 0, at = @At("HEAD"))
     private ResourceLocation coraline$useFestiveModelForNostalgicChestVariants(ResourceLocation modelLocation) {
-        if (!FestiveSeason.coraline$isActive()) {
+        if (!ENABLE_FESTIVE_TRAPPED_AND_ENDER_CHESTS || !FestiveSeason.coraline$isActive()) {
             return modelLocation;
         }
 

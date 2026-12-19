@@ -1,5 +1,6 @@
 package net.zharok01.coralinesystems.client.fog;
 
+import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -38,7 +39,7 @@ public class VoidFogEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void coraline$applyVoidFogColor(ViewportEvent.ComputeFogColor event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !level.dimension().equals(Level.OVERWORLD)
+        if (level == null || coraline$isSkylands(level) || !level.dimension().equals(Level.OVERWORLD)
                 || event.getCamera().getFluidInCamera() != FogType.NONE) {
             return;
         }
@@ -56,7 +57,7 @@ public class VoidFogEvents {
         }
 
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !level.dimension().equals(Level.OVERWORLD)) {
+        if (level == null || coraline$isSkylands(level) || !level.dimension().equals(Level.OVERWORLD)) {
             return;
         }
 
@@ -88,7 +89,8 @@ public class VoidFogEvents {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
-        if (level == null || player == null || !level.dimension().equals(Level.OVERWORLD)) {
+        if (minecraft.isPaused() || level == null || player == null || coraline$isSkylands(level)
+                || !level.dimension().equals(Level.OVERWORLD)) {
             return;
         }
 
@@ -140,5 +142,9 @@ public class VoidFogEvents {
         }
 
         return Mth.clamp((float) ((VOID_FOG_START_Y - cameraY) / (VOID_FOG_START_Y - minBuildHeight)), 0.0F, 1.0F);
+    }
+
+    private static boolean coraline$isSkylands(ClientLevel level) {
+        return level.dimensionType().effectsLocation().equals(RediscoveredDimensions.skylandsKey().location());
     }
 }

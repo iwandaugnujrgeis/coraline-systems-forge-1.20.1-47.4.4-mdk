@@ -2,6 +2,7 @@ package net.zharok01.coralinesystems.event.static_portal;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.zharok01.coralinesystems.registry.CoralineBlocks;
 import net.zharok01.coralinesystems.registry.CoralineSounds;
 
@@ -21,6 +23,10 @@ public class StaticPortalTeleporter {
 
     public static final double FARLANDS_EDGE = 6_960_353.0;
     private static final int SEARCH_RADIUS = 16;
+    private static final int EXIT_PORTAL_WIDTH = 3;
+    private static final int EXIT_PORTAL_HEIGHT = 3;
+    @SuppressWarnings("removal")
+    private static final ResourceLocation ACCENT_BRICKS_ID = new ResourceLocation("kubejs", "smooth_stone_bricks");
     private static final int PORTAL_UPDATE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private static final Map<UUID, Long> teleportCooldowns = new HashMap<>();
@@ -216,8 +222,8 @@ public class StaticPortalTeleporter {
 
     private static Set<BlockPos> getGeneratedPortalInterior(BlockPos base, Direction.Axis axis) {
         Set<BlockPos> blocks = new HashSet<>();
-        for (int lateral = 0; lateral <= 1; lateral++) {
-            for (int vertical = 0; vertical <= 2; vertical++) {
+        for (int lateral = 0; lateral < EXIT_PORTAL_WIDTH; lateral++) {
+            for (int vertical = 0; vertical < EXIT_PORTAL_HEIGHT; vertical++) {
                 blocks.add(base.offset(
                         axis == Direction.Axis.X ? lateral : 0,
                         vertical,
@@ -276,7 +282,8 @@ public class StaticPortalTeleporter {
         double partialDistance = -1.0D;
 
         for (BlockPos.MutableBlockPos column : BlockPos.spiralAround(center, SEARCH_RADIUS, Direction.EAST, Direction.SOUTH)) {
-            if (!border.isWithinBounds(column) || !border.isWithinBounds(column.relative(direction))) continue;
+            if (!border.isWithinBounds(column.relative(direction, -1))
+                    || !border.isWithinBounds(column.relative(direction, EXIT_PORTAL_WIDTH))) continue;
 
             int columnTop = Math.min(topY, level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()));
             for (int y = columnTop; y >= minY; y--) {
@@ -287,7 +294,7 @@ public class StaticPortalTeleporter {
                 while (y > minY && coraline$canReplace(level, column.move(Direction.DOWN))) {
                     y--;
                 }
-                if (y + 4 > topY) continue;
+                if (y + EXIT_PORTAL_HEIGHT + 1 > topY) continue;
                 int airDepth = airTop - y;
                 if (airDepth > 0 && airDepth < 3) continue;
 
@@ -311,8 +318,13 @@ public class StaticPortalTeleporter {
         if (bestSite != null) return Optional.of(new ExitSite(bestSite, false));
         if (partialSite != null) return Optional.of(new ExitSite(partialSite, false));
 
-        BlockPos fallback = new BlockPos(center.getX(), Mth.clamp(center.getY(), minY + 1, topY - 3), center.getZ());
-        if (!border.isWithinBounds(fallback) || !border.isWithinBounds(fallback.relative(direction, 2))) return Optional.empty();
+        BlockPos fallback = new BlockPos(
+                center.getX(),
+                Mth.clamp(center.getY(), minY + 1, topY - EXIT_PORTAL_HEIGHT),
+                center.getZ());
+        if (!border.isWithinBounds(fallback)
+                || !border.isWithinBounds(fallback.relative(direction, -1))
+                || !border.isWithinBounds(fallback.relative(direction, EXIT_PORTAL_WIDTH))) return Optional.empty();
         if (coraline$touchesProtectedBlock(level, fallback, direction)) return Optional.empty();
         return Optional.of(new ExitSite(fallback, true));
     }
@@ -323,8 +335,8 @@ public class StaticPortalTeleporter {
     }
 
     private static boolean coraline$canHostFrame(ServerLevel level, BlockPos origin, BlockPos.MutableBlockPos probe, Direction direction, int depth) {
-        for (int lateral = -1; lateral < 3; lateral++) {
-            for (int vertical = -1; vertical < 4; vertical++) {
+        for (int lateral = -1; lateral < EXIT_PORTAL_WIDTH + 1; lateral++) {
+            for (int vertical = -1; vertical < EXIT_PORTAL_HEIGHT + 1; vertical++) {
                 probe.set(coraline$portalOffset(origin, direction, lateral, vertical, depth));
                 if (vertical < 0 && !level.getBlockState(probe).isSolid()) return false;
                 if (vertical >= 0 && !coraline$canReplace(level, probe)) return false;
@@ -334,14 +346,14 @@ public class StaticPortalTeleporter {
     }
 
     private static boolean coraline$touchesProtectedBlock(ServerLevel level, BlockPos base, Direction direction) {
-        for (int lateral = -1; lateral <= 2; lateral++) {
-            for (int vertical = -1; vertical <= 3; vertical++) {
+        for (int lateral = -1; lateral <= EXIT_PORTAL_WIDTH; lateral++) {
+            for (int vertical = -1; vertical <= EXIT_PORTAL_HEIGHT; vertical++) {
                 if (coraline$isProtected(level, coraline$portalOffset(base, direction, lateral, vertical, 0))) return true;
             }
         }
         for (int depth = -1; depth <= 1; depth++) {
-            for (int lateral = 0; lateral <= 1; lateral++) {
-                for (int vertical = -1; vertical <= 2; vertical++) {
+            for (int lateral = 0; lateral < EXIT_PORTAL_WIDTH; lateral++) {
+                for (int vertical = -1; vertical < EXIT_PORTAL_HEIGHT; vertical++) {
                     if (coraline$isProtected(level, coraline$portalOffset(base, direction, lateral, vertical, depth))) return true;
                 }
             }
@@ -363,35 +375,42 @@ public class StaticPortalTeleporter {
         );
     }
 
+    private static BlockState coraline$accentBrick() {
+        Block accentBlock = ForgeRegistries.BLOCKS.getValue(ACCENT_BRICKS_ID);
+        return accentBlock == Blocks.AIR
+                ? Blocks.STONE_BRICKS.defaultBlockState()
+                : accentBlock.defaultBlockState();
+    }
+
     private static void generateExitPortal(ServerLevel level, ExitSite site, Direction.Axis axis) {
         Direction direction = Direction.get(Direction.AxisDirection.POSITIVE, axis);
         BlockPos base = site.base();
         BlockState portalState = CoralineBlocks.STATIC_PORTAL_BLOCK.get()
                 .defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_AXIS, axis);
-        BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState();
+        BlockState frameBrick = coraline$accentBrick();
 
         if (site.carve()) {
             BlockState air = Blocks.AIR.defaultBlockState();
             for (int depth = -1; depth <= 1; depth++) {
-                for (int lateral = 0; lateral <= 1; lateral++) {
-                    for (int vertical = -1; vertical <= 2; vertical++) {
-                        level.setBlockAndUpdate(coraline$portalOffset(base, direction, lateral, vertical, depth), vertical < 0 ? obsidian : air);
+                for (int lateral = 0; lateral < EXIT_PORTAL_WIDTH; lateral++) {
+                    for (int vertical = -1; vertical < EXIT_PORTAL_HEIGHT; vertical++) {
+                        level.setBlockAndUpdate(coraline$portalOffset(base, direction, lateral, vertical, depth), vertical < 0 ? frameBrick : air);
                     }
                 }
             }
         }
 
-        for (int lateral = -1; lateral <= 2; lateral++) {
-            for (int vertical = -1; vertical <= 3; vertical++) {
-                if (lateral == -1 || lateral == 2 || vertical == -1 || vertical == 3) {
-                    level.setBlockAndUpdate(coraline$portalOffset(base, direction, lateral, vertical, 0), obsidian);
+        for (int lateral = -1; lateral <= EXIT_PORTAL_WIDTH; lateral++) {
+            for (int vertical = -1; vertical <= EXIT_PORTAL_HEIGHT; vertical++) {
+                if (lateral == -1 || lateral == EXIT_PORTAL_WIDTH || vertical == -1 || vertical == EXIT_PORTAL_HEIGHT) {
+                    level.setBlockAndUpdate(coraline$portalOffset(base, direction, lateral, vertical, 0), frameBrick);
                 }
             }
         }
 
-        for (int lateral = 0; lateral <= 1; lateral++) {
-            for (int vertical = 0; vertical <= 2; vertical++) {
+        for (int lateral = 0; lateral < EXIT_PORTAL_WIDTH; lateral++) {
+            for (int vertical = 0; vertical < EXIT_PORTAL_HEIGHT; vertical++) {
                 level.setBlock(coraline$portalOffset(base, direction, lateral, vertical, 0), portalState, PORTAL_UPDATE_FLAGS);
             }
         }
