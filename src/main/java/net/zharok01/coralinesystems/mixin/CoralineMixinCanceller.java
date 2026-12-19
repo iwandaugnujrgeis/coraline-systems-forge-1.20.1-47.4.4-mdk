@@ -23,7 +23,9 @@ public class CoralineMixinCanceller implements MixinCanceller {
                  "com.ninni.spawn.mixin.LeavesBlockMixin",
                  "net.mehvahdjukaar.amendments.mixins.SmallFireballMixin",
                  "com.teamabnormals.caverns_and_chasms.core.mixin.entity.WitherSkeletonMixin",
-                 "com.faboslav.friendsandfoes.common.mixin.StrongholdGeneratorMixin" -> true;
+                 "com.faboslav.friendsandfoes.common.mixin.StrongholdGeneratorMixin",
+                 "mod.adrenix.nostalgic.mixin.tweak.candy.debug_screen.DebugScreenOverlayMixin",
+                 "mod.adrenix.nostalgic.mixin.tweak.candy.debug_screen.GuiMixin" -> true;
             default -> false;
         };
     }
