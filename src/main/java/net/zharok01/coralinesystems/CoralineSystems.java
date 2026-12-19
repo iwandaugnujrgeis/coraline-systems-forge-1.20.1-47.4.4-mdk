@@ -12,12 +12,14 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import com.github.alexthe666.alexsmobs.entity.EntityElephant;
 import net.zharok01.coralinesystems.block.CentrifugeBlockEntity;
 import net.zharok01.coralinesystems.client.entity.skin.CoralineSkinConfig;
+import net.zharok01.coralinesystems.mixin.accessor.BlockBehaviourAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.PotionBrewingAccessor;
 import net.zharok01.coralinesystems.registry.*;
 import net.zharok01.coralinesystems.util.MinecartGameRules;
@@ -76,6 +78,10 @@ public class CoralineSystems {
             BrewingCauldronInteractions.bootstrap();
             CauldronInteraction.WATER.put(Items.WRITABLE_BOOK, CauldronInteraction.DYED_ITEM);
             CauldronInteraction.WATER.put(Items.WRITTEN_BOOK, CauldronInteraction.DYED_ITEM);
+            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("upgrade_aquatic", "river_leaves")))
+                    .setSoundType(CoralineSoundTypes.LEAVES);
+            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("atmospheric", "rosewood_leaves")))
+                    .setSoundType(CoralineSoundTypes.LEAVES);
             CentrifugeBlockEntity.registerDispenserBehavior(CoralineItems.ORB.get());
             CoralineBlocks.registerFlammables();
 
