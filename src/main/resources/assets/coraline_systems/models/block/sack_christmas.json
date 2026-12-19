@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "coraline_systems:block/present",
-    "east": "coraline_systems:block/present",
-    "north": "coraline_systems:block/present",
-    "particle": "coraline_systems:block/present",
-    "south": "coraline_systems:block/present",
-    "up": "coraline_systems:block/present",
-    "west": "coraline_systems:block/present"
+    "down": "coraline_systems:block/present_cap",
+    "east": "coraline_systems:block/present_side",
+    "north": "coraline_systems:block/present_side",
+    "particle": "coraline_systems:block/present_side",
+    "south": "coraline_systems:block/present_side",
+    "up": "coraline_systems:block/present_cap",
+    "west": "coraline_systems:block/present_side"
   }
 }
