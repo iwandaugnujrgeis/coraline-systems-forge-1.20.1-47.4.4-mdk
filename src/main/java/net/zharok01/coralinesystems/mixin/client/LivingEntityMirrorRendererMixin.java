@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.zharok01.coralinesystems.registry.CoralineEffects;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,7 +35,7 @@ public abstract class LivingEntityMirrorRendererMixin {
             int packedLight,
             CallbackInfo callbackInfo) {
         if (livingEntity.hasEffect(CoralineEffects.MIRRORED.get())) {
-            poseStack.scale(-1.0F, 1.0F, 1.0F);
+            poseStack.mulPoseMatrix(new Matrix4f().scaling(-1.0F, 1.0F, 1.0F));
         }
     }
 
