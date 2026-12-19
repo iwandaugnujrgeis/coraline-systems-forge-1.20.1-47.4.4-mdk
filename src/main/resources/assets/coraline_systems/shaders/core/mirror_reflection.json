@@ -1,4 +1,11 @@
 {
+  "blend": {
+    "func": "add",
+    "srcrgb": "1-dstcolor",
+    "dstrgb": "1",
+    "srcalpha": "0",
+    "dstalpha": "1"
+  },
   "vertex": "coraline_systems:mirror_reflection",
   "fragment": "coraline_systems:mirror_reflection",
   "samplers": [

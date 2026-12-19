@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -249,6 +250,7 @@ public final class MirrorReflectionRenderer {
         } else if (coraline$reflectionTarget.width != mainTarget.width
                 || coraline$reflectionTarget.height != mainTarget.height) {
             coraline$reflectionTarget.resize(mainTarget.width, mainTarget.height, Minecraft.ON_OSX);
+            coraline$reflectionTarget.setFilterMode(9729);
         }
     }
 
@@ -456,7 +458,7 @@ public final class MirrorReflectionRenderer {
                     partialTick,
                     poseStack,
                     buffers,
-                    dispatcher.getPackedLightCoords(entity, partialTick));
+                    dispatcher.getRenderer(entity).getPackedLightCoords(entity, partialTick));
             poseStack.popPose();
         }
     }
@@ -525,13 +527,13 @@ public final class MirrorReflectionRenderer {
         int previousTexture = RenderSystem.getShaderTexture(0);
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(
                 GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
                 GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ZERO,
                 GlStateManager.DestFactor.ONE);
-        RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, REFLECTION_OPACITY);
         RenderSystem.setShader(() -> coraline$reflectionShader);
         RenderSystem.setShaderTexture(0, reflectionTarget.getColorTextureId());
@@ -566,6 +568,9 @@ public final class MirrorReflectionRenderer {
         }
 
         tesselator.end();
+        ShaderInstance resetShader = GameRenderer.getPositionShader();
+        resetShader.apply();
+        resetShader.clear();
         RenderSystem.setShaderTexture(0, previousTexture);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
