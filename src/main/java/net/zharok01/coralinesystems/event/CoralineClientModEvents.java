@@ -3,6 +3,7 @@ package net.zharok01.coralinesystems.event;
 import net.mcreator.sweetygarden.init.SweetyGardenModBlocks;
 import net.mcreator.sweetygarden.init.SweetyGardenModItems;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.particle.CritParticle;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -94,24 +95,29 @@ public class CoralineClientModEvents {
         event.registerSpriteSet(CoralineParticles.TIMEDUST_SPARKLE.get(), OrbSparkleParticle.TimeDustFactory::new);
 
         event.registerSpriteSet(CoralineParticles.ORB_SPARKLE.get(), OrbSparkleParticle.Factory::new);
+        event.registerSpriteSet(CoralineParticles.PIXIE_TORCH.get(), PixieTorchParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.BLAZE_SPARKLE.get(), OrbSparkleParticle.BlazeFactory::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_SPLASH.get(), CauldronSplashParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_BUBBLE.get(), CauldronBubbleParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.MAGMA_WATER_MOTE.get(), MagmaWaterMoteParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.CAULDRON_FIZZ.get(), CauldronFizzParticle.Provider::new);
-        event.registerSpriteSet(CoralineParticles.BLOOD_DROPLET.get(), BloodDropletParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.DARK_SMOKE.get(), DarkSmokeParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.SPAWNER_FLAME.get(), SpawnerFlameParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.VOID_AURA.get(), VoidAuraParticle.Provider::new);
         event.registerSpriteSet(CoralineParticles.MIRROR_PORTAL.get(), MirrorPortalParticle.Provider::new);
         event.registerSpecial(CoralineParticles.SHARD_BURST.get(), new ShardBurstParticle.Factory());
 
-        event.registerSpriteSet(ParticleTypes.DAMAGE_INDICATOR, spriteSet -> (type, level, x, y, z, xSpeed, ySpeed, zSpeed) -> {
-            AABB searchArea = new AABB(x, y, z, x, y, z).inflate(DAMAGE_INDICATOR_BLEED_RADIUS);
-            List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, searchArea);
-            boolean bleeds = nearby.stream().anyMatch(entity -> entity.getType().is(CoralineTags.BLEEDS));
+        event.registerSpriteSet(ParticleTypes.DAMAGE_INDICATOR, spriteSet -> {
+            CritParticle.DamageIndicatorProvider vanillaProvider = new CritParticle.DamageIndicatorProvider(spriteSet);
+            return (type, level, x, y, z, xSpeed, ySpeed, zSpeed) -> {
+                AABB searchArea = new AABB(x, y, z, x, y, z).inflate(DAMAGE_INDICATOR_BLEED_RADIUS);
+                List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, searchArea);
+                boolean bleeds = nearby.stream().anyMatch(entity -> entity.getType().is(CoralineTags.BLEEDS));
 
-            if (!bleeds) {
+                if (bleeds) {
+                    return vanillaProvider.createParticle(type, level, x, y, z, xSpeed, ySpeed, zSpeed);
+                }
+
                 LivingEntity target = nearby.stream()
                         .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(x, y, z)))
                         .orElse(null);
@@ -142,9 +148,9 @@ public class CoralineClientModEvents {
                                 zSpeed * SMOKE_VELOCITY_SCALE + (level.random.nextDouble() - 0.5) * 0.1);
                     }
                 }
-            }
 
-            return null;
+                return null;
+            };
         });
     }
 
