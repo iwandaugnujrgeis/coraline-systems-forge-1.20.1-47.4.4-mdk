@@ -154,7 +154,8 @@ public final class RiverTerrainContext {
             return;
         }
 
-        double targetSurfaceY = state.targetSurfaceY[cacheIndex];
+        double targetSurfaceY = state.targetSurfaceY[cacheIndex]
+                + DENSITY_SCALE * (1.0 - influence);
         if (blockY < targetSurfaceY) {
             return;
         }
@@ -162,8 +163,7 @@ public final class RiverTerrainContext {
         NoiseSamplerAccessor samplerAccessor = (NoiseSamplerAccessor) (Object) noiseSampler;
         double density = samplerAccessor.coraline$getDensity();
         double targetDensity = (targetSurfaceY - blockY) / DENSITY_SCALE;
-        double carvedDensity = Math.min(density, targetDensity);
-        samplerAccessor.coraline$setDensity(density + (carvedDensity - density) * influence);
+        samplerAccessor.coraline$setDensity(Math.min(density, targetDensity));
     }
 
     private static void coraline$calculateRiverProfile(
