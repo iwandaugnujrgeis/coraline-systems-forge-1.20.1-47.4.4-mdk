@@ -1,6 +1,6 @@
 {
   "type": "forge:add_features",
-  "biomes": "gamma:null",
+  "biomes": "#minecraft:is_overworld",
   "features": "coraline_systems:water_lake",
   "step": "lakes"
 }

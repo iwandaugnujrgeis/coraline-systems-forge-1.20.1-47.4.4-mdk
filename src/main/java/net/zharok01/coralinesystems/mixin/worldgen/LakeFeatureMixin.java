@@ -1,17 +1,20 @@
 package net.zharok01.coralinesystems.mixin.worldgen;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.LakeFeature;
 import net.minecraft.world.level.levelgen.feature.stateproviders.SimpleStateProvider;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,13 +24,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @SuppressWarnings({"deprecation", "null"})
 public abstract class LakeFeatureMixin {
 
-    private static final int VANILLA_HORIZONTAL_SIZE = 16;
+    private static final int HORIZONTAL_SIZE = 16;
     private static final int VERTICAL_SIZE = 8;
-    private static final double MIN_WATER_LAKE_AREA_FACTOR = 3.0;
-    private static final double MAX_WATER_LAKE_AREA_FACTOR = 5.0;
+    private static final int WATER_SURFACE_LAYER = 4;
 
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
-    private void coraline$expandWaterLakes(
+    private void coraline$placeLegacyWaterLake(
             FeaturePlaceContext<LakeFeature.Configuration> context,
             CallbackInfoReturnable<Boolean> callback) {
         LakeFeature.Configuration configuration = context.config();
@@ -35,73 +37,80 @@ public abstract class LakeFeatureMixin {
             return;
         }
 
-        BlockPos origin = context.origin();
-        BlockState fluidState = configuration.fluid().getState(context.random(), origin.below(4));
-        if (!fluidState.getFluidState().is(FluidTags.WATER)) {
+        BlockState configuredFluid = configuration.fluid().getState(context.random(), context.origin());
+        if (!configuredFluid.getFluidState().is(FluidTags.WATER)) {
             return;
         }
 
-        callback.setReturnValue(coraline$placeExpandedWaterLake(context, fluidState));
+        callback.setReturnValue(coraline$generateLegacyWaterLake(context, configuration));
     }
 
-    private boolean coraline$placeExpandedWaterLake(
+    private boolean coraline$generateLegacyWaterLake(
             FeaturePlaceContext<LakeFeature.Configuration> context,
-            BlockState fluidState) {
-        BlockPos origin = context.origin();
+            LakeFeature.Configuration configuration) {
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
-        LakeFeature.Configuration configuration = context.config();
-        if (origin.getY() <= level.getMinBuildHeight() + 4) {
+        BlockPos origin = context.origin();
+
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (Structure structure : level.getChunk(origin).getAllStarts().keySet()) {
+            if (structures.getHolder(structures.getId(structure))
+                    .map(holder -> holder.is(StructureTags.VILLAGE))
+                    .orElse(false)) {
+                return false;
+            }
+        }
+
+        int originY = origin.getY();
+        while (originY > 5 && level.getBlockState(origin.atY(originY)).isAir()) {
+            --originY;
+        }
+        if (originY <= 4) {
             return false;
         }
 
-        double areaFactor = random.nextDouble()
-                * (MAX_WATER_LAKE_AREA_FACTOR - MIN_WATER_LAKE_AREA_FACTOR)
-                + MIN_WATER_LAKE_AREA_FACTOR;
-        double horizontalScale = Math.sqrt(areaFactor);
-        int horizontalSize = (int) Math.ceil(VANILLA_HORIZONTAL_SIZE * horizontalScale);
-        BlockPos basePos = origin.offset(-horizontalSize / 2, -4, -horizontalSize / 2);
-        boolean[] shape = new boolean[horizontalSize * horizontalSize * VERTICAL_SIZE];
+        BlockPos basePos = origin.atY(originY - 4);
+        boolean[] shape = new boolean[HORIZONTAL_SIZE * HORIZONTAL_SIZE * VERTICAL_SIZE];
         int ellipsoidCount = random.nextInt(4) + 4;
 
         for (int ellipsoid = 0; ellipsoid < ellipsoidCount; ++ellipsoid) {
-            double sizeX = (random.nextDouble() * 6.0 + 3.0) * horizontalScale;
+            double sizeX = random.nextDouble() * 6.0 + 3.0;
             double sizeY = random.nextDouble() * 4.0 + 2.0;
-            double sizeZ = (random.nextDouble() * 6.0 + 3.0) * horizontalScale;
-            double centerX = random.nextDouble()
-                    * (horizontalSize - sizeX - 2.0 * horizontalScale)
-                    + horizontalScale + sizeX / 2.0;
-            double centerY = random.nextDouble() * (VERTICAL_SIZE - sizeY - 4.0)
-                    + 2.0 + sizeY / 2.0;
-            double centerZ = random.nextDouble()
-                    * (horizontalSize - sizeZ - 2.0 * horizontalScale)
-                    + horizontalScale + sizeZ / 2.0;
+            double sizeZ = random.nextDouble() * 6.0 + 3.0;
+            double centerX = random.nextDouble() * (HORIZONTAL_SIZE - sizeX - 2.0) + 1.0 + sizeX / 2.0;
+            double centerY = random.nextDouble() * (VERTICAL_SIZE - sizeY - 4.0) + 2.0 + sizeY / 2.0;
+            double centerZ = random.nextDouble() * (HORIZONTAL_SIZE - sizeZ - 2.0) + 1.0 + sizeZ / 2.0;
 
-            for (int x = 1; x < horizontalSize - 1; ++x) {
-                for (int z = 1; z < horizontalSize - 1; ++z) {
+            for (int x = 1; x < HORIZONTAL_SIZE - 1; ++x) {
+                for (int z = 1; z < HORIZONTAL_SIZE - 1; ++z) {
                     for (int y = 1; y < VERTICAL_SIZE - 1; ++y) {
                         double normalizedX = (x - centerX) / (sizeX / 2.0);
                         double normalizedY = (y - centerY) / (sizeY / 2.0);
                         double normalizedZ = (z - centerZ) / (sizeZ / 2.0);
                         if (normalizedX * normalizedX + normalizedY * normalizedY
                                 + normalizedZ * normalizedZ < 1.0) {
-                            shape[(x * horizontalSize + z) * VERTICAL_SIZE + y] = true;
+                            shape[(x * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y] = true;
                         }
                     }
                 }
             }
         }
 
-        for (int x = 0; x < horizontalSize; ++x) {
-            for (int z = 0; z < horizontalSize; ++z) {
+        BlockState fluidState = configuration.fluid().getState(random, basePos);
+        if (!fluidState.getFluidState().is(FluidTags.WATER)) {
+            return false;
+        }
+
+        for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
+            for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
                 for (int y = 0; y < VERTICAL_SIZE; ++y) {
-                    if (coraline$isBoundary(shape, horizontalSize, x, z, y)) {
-                        BlockState existingState = level.getBlockState(basePos.offset(x, y, z));
-                        if (y >= 4 && existingState.liquid()) {
+                    if (coraline$isBoundary(shape, x, z, y)) {
+                        BlockState boundaryState = level.getBlockState(basePos.offset(x, y, z));
+                        if (y >= WATER_SURFACE_LAYER && !boundaryState.getFluidState().isEmpty()) {
                             return false;
                         }
-
-                        if (y < 4 && !existingState.isSolid() && existingState != fluidState) {
+                        if (y < WATER_SURFACE_LAYER && !boundaryState.isSolid()
+                                && !boundaryState.equals(fluidState)) {
                             return false;
                         }
                     }
@@ -110,13 +119,13 @@ public abstract class LakeFeatureMixin {
         }
 
         BlockState airState = Blocks.CAVE_AIR.defaultBlockState();
-        for (int x = 0; x < horizontalSize; ++x) {
-            for (int z = 0; z < horizontalSize; ++z) {
+        for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
+            for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
                 for (int y = 0; y < VERTICAL_SIZE; ++y) {
-                    if (shape[(x * horizontalSize + z) * VERTICAL_SIZE + y]) {
+                    if (shape[(x * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y]) {
                         BlockPos pos = basePos.offset(x, y, z);
                         if (!level.getBlockState(pos).is(BlockTags.FEATURES_CANNOT_REPLACE)) {
-                            boolean isAir = y >= 4;
+                            boolean isAir = y >= WATER_SURFACE_LAYER;
                             level.setBlock(pos, isAir ? airState : fluidState, 2);
                             if (isAir) {
                                 level.scheduleTick(pos, airState.getBlock(), 0);
@@ -128,13 +137,31 @@ public abstract class LakeFeatureMixin {
             }
         }
 
+        for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
+            for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
+                for (int y = WATER_SURFACE_LAYER; y < VERTICAL_SIZE; ++y) {
+                    if (shape[(x * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y]) {
+                        BlockPos airPos = basePos.offset(x, y, z);
+                        BlockPos floorPos = airPos.below();
+                        if (level.getBlockState(floorPos).is(Blocks.DIRT)
+                                && level.getBrightness(LightLayer.SKY, airPos) > 0) {
+                            BlockState surfaceState = level.getBiome(airPos).is(Biomes.MUSHROOM_FIELDS)
+                                    ? Blocks.MYCELIUM.defaultBlockState()
+                                    : Blocks.GRASS_BLOCK.defaultBlockState();
+                            level.setBlock(floorPos, surfaceState, 2);
+                        }
+                    }
+                }
+            }
+        }
+
         BlockState barrierState = configuration.barrier().getState(random, basePos);
         if (!barrierState.isAir()) {
-            for (int x = 0; x < horizontalSize; ++x) {
-                for (int z = 0; z < horizontalSize; ++z) {
+            for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
+                for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
                     for (int y = 0; y < VERTICAL_SIZE; ++y) {
-                        if (coraline$isBoundary(shape, horizontalSize, x, z, y)
-                                && (y < 4 || random.nextInt(2) != 0)) {
+                        if (coraline$isBoundary(shape, x, z, y)
+                                && (y < WATER_SURFACE_LAYER || random.nextInt(2) != 0)) {
                             BlockPos pos = basePos.offset(x, y, z);
                             BlockState existingState = level.getBlockState(pos);
                             if (existingState.isSolid()
@@ -148,15 +175,12 @@ public abstract class LakeFeatureMixin {
             }
         }
 
-        if (fluidState.getFluidState().is(FluidTags.WATER)) {
-            for (int x = 0; x < horizontalSize; ++x) {
-                for (int z = 0; z < horizontalSize; ++z) {
-                    BlockPos surfacePos = basePos.offset(x, 4, z);
-                    Biome biome = level.getBiome(surfacePos).value();
-                    if (biome.shouldFreeze(level, surfacePos, false)
-                            && !level.getBlockState(surfacePos).is(BlockTags.FEATURES_CANNOT_REPLACE)) {
-                        level.setBlock(surfacePos, Blocks.ICE.defaultBlockState(), 2);
-                    }
+        for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
+            for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
+                BlockPos surfacePos = basePos.offset(x, WATER_SURFACE_LAYER, z);
+                if (level.getBiome(surfacePos).value().shouldFreeze(level, surfacePos, false)
+                        && !level.getBlockState(surfacePos).is(BlockTags.FEATURES_CANNOT_REPLACE)) {
+                    level.setBlock(surfacePos, Blocks.ICE.defaultBlockState(), 2);
                 }
             }
         }
@@ -167,7 +191,7 @@ public abstract class LakeFeatureMixin {
     private void coraline$markAboveForPostProcessing(WorldGenLevel level, BlockPos basePos) {
         BlockPos.MutableBlockPos pos = basePos.mutable();
         for (int step = 0; step < 2; ++step) {
-            pos.move(Direction.UP);
+            pos.move(0, 1, 0);
             if (level.getBlockState(pos).isAir()) {
                 return;
             }
@@ -176,13 +200,13 @@ public abstract class LakeFeatureMixin {
         }
     }
 
-    private static boolean coraline$isBoundary(boolean[] shape, int horizontalSize, int x, int z, int y) {
-        int index = (x * horizontalSize + z) * VERTICAL_SIZE + y;
+    private static boolean coraline$isBoundary(boolean[] shape, int x, int z, int y) {
+        int index = (x * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y;
         return !shape[index]
-                && ((x < horizontalSize - 1 && shape[((x + 1) * horizontalSize + z) * VERTICAL_SIZE + y])
-                || (x > 0 && shape[((x - 1) * horizontalSize + z) * VERTICAL_SIZE + y])
-                || (z < horizontalSize - 1 && shape[(x * horizontalSize + z + 1) * VERTICAL_SIZE + y])
-                || (z > 0 && shape[(x * horizontalSize + z - 1) * VERTICAL_SIZE + y])
+                && ((x < HORIZONTAL_SIZE - 1 && shape[((x + 1) * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y])
+                || (x > 0 && shape[((x - 1) * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y])
+                || (z < HORIZONTAL_SIZE - 1 && shape[(x * HORIZONTAL_SIZE + z + 1) * VERTICAL_SIZE + y])
+                || (z > 0 && shape[(x * HORIZONTAL_SIZE + z - 1) * VERTICAL_SIZE + y])
                 || (y < VERTICAL_SIZE - 1 && shape[index + 1])
                 || (y > 0 && shape[index - 1]));
     }
