@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelWeatherAccelerationMixin {
 
-    @Shadow
+    @Shadow(aliases = "advanceWeatherCycle")
     private void advanceWeatherCycle() {
         throw new AssertionError();
     }

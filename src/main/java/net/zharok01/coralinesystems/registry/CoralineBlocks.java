@@ -307,6 +307,18 @@ public class CoralineBlocks {
 			() -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BASALT))
 	);
 
+	public static final RegistryObject<Block> SMOOTH_STONE_BRICK_STAIRS = register("smooth_stone_brick_stairs",
+			() -> new StairBlock(() -> Blocks.STONE_BRICKS.defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS))
+	);
+
+	public static final RegistryObject<Block> SMOOTH_STONE_BRICK_SLAB = register("smooth_stone_brick_slab",
+			() -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS))
+	);
+
+	public static final RegistryObject<Block> SMOOTH_STONE_BRICK_WALL = register("smooth_stone_brick_wall",
+			() -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS))
+	);
+
 	public static final Map<DyeColor, RegistryObject<Block>> WOOL = new EnumMap<>(DyeColor.class);
 	public static final Map<DyeColor, RegistryObject<Block>> CARPET = new EnumMap<>(DyeColor.class);
 	public static final Map<DyeColor, RegistryObject<Block>> TERRACOTTA = new EnumMap<>(DyeColor.class);

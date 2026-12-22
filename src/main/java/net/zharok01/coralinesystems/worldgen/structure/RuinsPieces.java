@@ -1,17 +1,14 @@
 package net.zharok01.coralinesystems.worldgen.structure;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -36,7 +33,6 @@ import java.util.Set;
 public class RuinsPieces {
 
     private static final ResourceLocation KUBEJS_BRICKS = new ResourceLocation("kubejs", "smooth_stone_bricks");
-    private static final ResourceLocation RUINS_LOOT = new ResourceLocation("gamma", "chests/skylands_loot");
 
     private static final int MAX_WALL_HEIGHT = 8;
     private static final int NO_WINDOW = -1;
@@ -78,7 +74,6 @@ public class RuinsPieces {
             Map<BlockPos, Integer> windowGap = new HashMap<>();
 
             int style = pieceRand.nextInt(15);
-            boolean canHaveChest = false;
 
             switch (style) {
 
@@ -135,7 +130,6 @@ public class RuinsPieces {
                         coraline$addWindowsToWall(blueprint, windowGap, pieceRand,
                                 w / 2, w / 2, -d / 2, d / 2, h, false);
                     }
-                    canHaveChest = true;
                 }
 
                 case 4 -> {
@@ -154,7 +148,6 @@ public class RuinsPieces {
                         coraline$addWindowsToWall(blueprint, windowGap, pieceRand, 1, armA1, 0, 0, h, false);
                         coraline$addWindowsToWall(blueprint, windowGap, pieceRand, 0, 0, 1, armA2, h, false);
                     }
-                    canHaveChest = true;
                 }
 
                 case 5 -> {
@@ -177,7 +170,6 @@ public class RuinsPieces {
                         coraline$addWindowsToWall(blueprint, windowGap, pieceRand,
                                 -w / 2, w / 2, -d / 2, -d / 2, hBase, false);
                     }
-                    canHaveChest = true;
                 }
 
                 case 7 -> {
@@ -246,7 +238,6 @@ public class RuinsPieces {
                         coraline$addWindowsToWall(blueprint, windowGap, pieceRand,
                                 0, 0, -armLenZ, armLenZ, armH, true);
                     }
-                    canHaveChest = true;
                 }
 
                 case 11 -> {
@@ -297,7 +288,6 @@ public class RuinsPieces {
                             blueprint.putIfAbsent(new BlockPos(extDx * step, 0, extDz), stubH);
                         }
                     }
-                    canHaveChest = true;
                 }
 
                 case 13 -> {
@@ -340,7 +330,6 @@ public class RuinsPieces {
                             }
                         }
                     }
-                    canHaveChest = true;
                 }
             }
 
@@ -380,10 +369,6 @@ public class RuinsPieces {
             }
 
             coraline$scatterGroundDebris(level, pieceRand, chunkBounds, blueprint.keySet(), center);
-
-            if (canHaveChest) {
-                coraline$tryPlaceBuriedChest(level, pieceRand, chunkBounds, center, blueprint.keySet());
-            }
         }
 
         private void coraline$addWindowsToWall(Map<BlockPos, Integer> blueprint,
@@ -486,68 +471,10 @@ public class RuinsPieces {
                         if (!chunkBounds.isInside(ground) || !boundingBox.isInside(ground)) continue;
 
                         BlockState current = level.getBlockState(ground);
-                        if (current.is(BlockTags.DIRT) || current.is(Blocks.GRASS_BLOCK)) {
-                            level.setBlock(ground, Blocks.COARSE_DIRT.defaultBlockState(), 2);
-                        } else if (current.is(Blocks.SAND) || current.is(Blocks.GRAVEL) || current.is(Blocks.STONE)) {
+                        if (current.is(Blocks.SAND) || current.is(Blocks.GRAVEL) || current.is(Blocks.STONE)) {
                             level.setBlock(ground, Blocks.GRAVEL.defaultBlockState(), 2);
                         }
                     }
-                }
-            }
-        }
-        
-        private void coraline$tryPlaceBuriedChest(WorldGenLevel level, RandomSource rand,
-                                                  BoundingBox chunkBounds, BlockPos center,
-                                                  Set<BlockPos> blueprintKeys) {
-            if (rand.nextFloat() > 0.60f) return;
-
-            List<BlockPos> candidateXZ = new ArrayList<>(blueprintKeys);
-
-            for (int i = candidateXZ.size() - 1; i > 0; i--) {
-                int j = rand.nextInt(i + 1);
-                BlockPos tmp = candidateXZ.get(i);
-                candidateXZ.set(i, candidateXZ.get(j));
-                candidateXZ.set(j, tmp);
-            }
-
-            for (BlockPos local : candidateXZ) {
-                BlockPos worldXZ = center.offset(local.getX(), 0, local.getZ());
-                if (!chunkBounds.isInside(worldXZ.atY(64))) continue;
-
-                int startY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        worldXZ.getX(), worldXZ.getZ());
-
-                int stopY = Math.max(level.getMinBuildHeight() + 5, startY - 12);
-
-                for (int y = startY - 1; y >= stopY; y--) {
-                    BlockPos candidate = worldXZ.atY(y);
-                    if (!chunkBounds.isInside(candidate) || !boundingBox.isInside(candidate)) continue;
-
-                    BlockState currentState = level.getBlockState(candidate);
-                    if (!currentState.isSolid() || coraline$isRuinBlock(currentState)) continue;
-
-                    if (!level.getBlockState(candidate.above()).isSolid()) continue;
-
-                    BlockState floor = level.getBlockState(candidate.below());
-                    if (!floor.isSolid() || coraline$isRuinBlock(floor)) continue;
-
-                    boolean enclosed = true;
-                    for (Direction dir : Direction.Plane.HORIZONTAL) {
-                        BlockState neighbour = level.getBlockState(candidate.relative(dir));
-                        if (!neighbour.isSolid() || coraline$isRuinBlock(neighbour)) {
-                            enclosed = false;
-                            break;
-                        }
-                    }
-                    if (!enclosed) continue;
-
-                    Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(rand);
-                    level.setBlock(candidate, Blocks.CHEST.defaultBlockState()
-                            .setValue(ChestBlock.FACING, facing), 2);
-                    net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity.setLootTable(
-                            level, rand, candidate, RUINS_LOOT
-                    );
-                    return;
                 }
             }
         }

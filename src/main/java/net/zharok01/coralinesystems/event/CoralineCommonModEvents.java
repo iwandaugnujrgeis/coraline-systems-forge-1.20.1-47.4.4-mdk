@@ -3,6 +3,8 @@ package net.zharok01.coralinesystems.event;
 import com.github.alexthe666.alexsmobs.entity.AMEntityRegistry;
 import com.github.alexthe666.alexsmobs.entity.EntityCockroach;
 import com.github.alexthe666.alexsmobs.misc.AMTagRegistry;
+import com.legacy.rediscovered.data.RediscoveredTags;
+import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import com.legacy.rediscovered.registry.RediscoveredEntityTypes;
 import com.teamabnormals.upgrade_aquatic.core.registry.UAEntityTypes;
 import net.minecraft.tags.BlockTags;
@@ -41,6 +43,18 @@ public class CoralineCommonModEvents {
 
     @SubscribeEvent
     public static void onSpawnPlacementRegister(SpawnPlacementRegisterEvent event) {
+
+        event.register(
+                EntityType.GIANT,
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION)
+                                && (level.getLevel().dimension().equals(RediscoveredDimensions.skylandsKey())
+                                || level.getBiome(pos).is(RediscoveredTags.Biomes.IS_SKYLANDS))
+                                && Monster.checkMonsterSpawnRules(entityType, level, spawnType, pos, random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE
+        );
 
         event.register(
                 RediscoveredEntityTypes.ZOMBIE_PIGMAN,

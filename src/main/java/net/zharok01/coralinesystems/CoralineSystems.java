@@ -19,6 +19,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import com.github.alexthe666.alexsmobs.entity.EntityElephant;
 import net.zharok01.coralinesystems.block.CentrifugeBlockEntity;
 import net.zharok01.coralinesystems.client.entity.skin.CoralineSkinConfig;
+import net.zharok01.coralinesystems.client.texture.CoralineTextureOmissionConfig;
 import net.zharok01.coralinesystems.mixin.accessor.BlockBehaviourAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.PotionBrewingAccessor;
 import net.zharok01.coralinesystems.registry.*;
@@ -64,6 +65,7 @@ public class CoralineSystems {
         CoralineFoliagePlacers.register(bus);
         CoralineTrunkPlacers.register(bus);
 
+        // CoralineTextureOmissionConfig.register(bus);
         CoralineSkinConfig.register();
 
         bus.addListener(this::commonSetup);
@@ -78,21 +80,24 @@ public class CoralineSystems {
             BrewingCauldronInteractions.bootstrap();
             CauldronInteraction.WATER.put(Items.WRITABLE_BOOK, CauldronInteraction.DYED_ITEM);
             CauldronInteraction.WATER.put(Items.WRITTEN_BOOK, CauldronInteraction.DYED_ITEM);
-            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("upgrade_aquatic", "river_leaves")))
+            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS
+                    .getValue(ResourceLocation.fromNamespaceAndPath("upgrade_aquatic", "river_leaves")))
                     .setSoundType(CoralineSoundTypes.LEAVES);
-            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("atmospheric", "rosewood_leaves")))
+            ((BlockBehaviourAccessor) ForgeRegistries.BLOCKS
+                    .getValue(ResourceLocation.fromNamespaceAndPath("atmospheric", "rosewood_leaves")))
                     .setSoundType(CoralineSoundTypes.LEAVES);
             CentrifugeBlockEntity.registerDispenserBehavior(CoralineItems.ORB.get());
             CoralineBlocks.registerFlammables();
 
-            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, CoralineItems.DIMENSIONAL_SHARD.get(), CoralinePotions.CLARITY.get());
-            PotionBrewingAccessor.coraline$invokeAddMix(CoralinePotions.CLARITY.get(), Items.REDSTONE, CoralinePotions.LONG_CLARITY.get());
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, CoralineItems.DIMENSIONAL_SHARD.get(),
+                    CoralinePotions.CLARITY.get());
+            PotionBrewingAccessor.coraline$invokeAddMix(CoralinePotions.CLARITY.get(), Items.REDSTONE,
+                    CoralinePotions.LONG_CLARITY.get());
 
-            CoralineBlocks.CARPET.forEach((dyeColor, carpet) ->
-                    EntityElephant.DYE_COLOR_ITEM_MAP.put(dyeColor, carpet.get().asItem()));
+            CoralineBlocks.CARPET.forEach(
+                    (dyeColor, carpet) -> EntityElephant.DYE_COLOR_ITEM_MAP.put(dyeColor, carpet.get().asItem()));
 
-            CoralineStats.STATS.getEntries().forEach(stat ->
-                    Stats.CUSTOM.get(stat.get(), StatFormatter.DEFAULT));
+            CoralineStats.STATS.getEntries().forEach(stat -> Stats.CUSTOM.get(stat.get(), StatFormatter.DEFAULT));
         });
     }
 
@@ -101,8 +106,7 @@ public class CoralineSystems {
             event.getEntries().putAfter(
                     Items.TORCH.getDefaultInstance(),
                     CoralineBlocks.TORCH.get().asItem().getDefaultInstance(),
-                    CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS
-            );
+                    CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         }
     }
 }

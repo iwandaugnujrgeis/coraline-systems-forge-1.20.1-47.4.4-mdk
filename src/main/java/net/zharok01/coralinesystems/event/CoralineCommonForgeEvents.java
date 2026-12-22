@@ -3,9 +3,7 @@ package net.zharok01.coralinesystems.event;
 import com.github.alexthe666.alexsmobs.entity.AMEntityRegistry;
 import com.legacy.rediscovered.registry.RediscoveredDimensions;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -123,22 +121,8 @@ public class CoralineCommonForgeEvents {
 
         var destination = event.getDimension();
         if (destination != Level.NETHER && !destination.equals(RediscoveredDimensions.skylandsKey())) return;
-        if (!(player.level() instanceof ServerLevel level)) return;
 
         event.setCanceled(true);
-        BlockPos pos = player.blockPosition();
-        level.playSound(null, pos, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 1.25F);
-        level.sendParticles(
-                ParticleTypes.POOF,
-                player.getX(),
-                player.getY() + player.getBbHeight() * 0.5,
-                player.getZ(),
-                10,
-                0.25,
-                0.35,
-                0.25,
-                0.02
-        );
     }
 
     @SubscribeEvent

@@ -13,7 +13,6 @@ import net.zharok01.coralinesystems.worldgen.feature.CementHardeningFeature;
 import net.zharok01.coralinesystems.worldgen.feature.ExcavationSiteFeature;
 import net.zharok01.coralinesystems.worldgen.feature.FallenTreeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LabyrinthFeature;
-import net.zharok01.coralinesystems.worldgen.feature.LargeLakeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LegacyFancyOakFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MagmaConversionFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeonFeature;
@@ -25,7 +24,6 @@ import net.zharok01.coralinesystems.worldgen.feature.StoneSpikeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.config.BeachConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.FallenTreeConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.MixedMushroomConfiguration;
-import net.zharok01.coralinesystems.worldgen.feature.config.LargeLakeConfiguration;
 import net.zharok01.coralinesystems.worldgen.feature.config.ShoreLilypadConfiguration;
 
 @SuppressWarnings("unused")
@@ -68,8 +66,8 @@ public class CoralineFeatures {
 			() -> new LabyrinthFeature(NoneFeatureConfiguration.CODEC)
 	);
 
-	public static final RegistryObject<Feature<NoneFeatureConfiguration>> MIRROR_DUNGEON = FEATURES.register(
-			"mirror_dungeon",
+	public static final RegistryObject<Feature<NoneFeatureConfiguration>> HUB = FEATURES.register(
+			"hub",
 			() -> new MirrorDungeonFeature(NoneFeatureConfiguration.CODEC)
 	);
 
@@ -91,11 +89,6 @@ public class CoralineFeatures {
 	public static final RegistryObject<Feature<BeachConfiguration>> BEACH = FEATURES.register(
 			"beach",
 			() -> new BeachFeature(BeachConfiguration.CODEC)
-	);
-
-	public static final RegistryObject<Feature<LargeLakeConfiguration>> LARGE_LAKE = FEATURES.register(
-			"large_lake",
-			() -> new LargeLakeFeature(LargeLakeConfiguration.CODEC)
 	);
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> LEGACY_FANCY_OAK = FEATURES.register(
