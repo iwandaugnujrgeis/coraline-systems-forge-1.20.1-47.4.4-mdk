@@ -81,9 +81,7 @@ public class FruitPlantingHandler {
 
     private static HangingFruitBlock coraline$fruitBlockFor(Item item) {
         if (item == CoralineItems.APPLE.get())  return (HangingFruitBlock) CoralineBlocks.APPLE_FRUIT.get();
-        if (item == CoralineItems.BANANA.get()) return (HangingFruitBlock) CoralineBlocks.BANANA_FRUIT.get();
         if (item == CoralineItems.MANGO.get())  return (HangingFruitBlock) CoralineBlocks.MANGO_FRUIT.get();
-        if (item == CoralineItems.WALNUT.get()) return (HangingFruitBlock) CoralineBlocks.WALNUT_FRUIT.get();
         return null;
     }
 }

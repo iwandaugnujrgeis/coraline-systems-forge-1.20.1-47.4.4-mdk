@@ -31,6 +31,7 @@ public abstract class ChunkProviderNoiseMixin {
     ) {
         try {
             original.call(chunk, structureAccessor, noiseConfig, minimumCellY, cellHeight);
+            RiverTerrainContext.coraline$removeDetachedRiverTerrain(chunk);
         } finally {
             RiverTerrainContext.coraline$clear();
         }

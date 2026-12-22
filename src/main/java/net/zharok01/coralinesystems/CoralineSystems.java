@@ -7,8 +7,11 @@ import net.minecraft.stats.StatFormatter;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -26,6 +29,8 @@ import net.zharok01.coralinesystems.registry.*;
 import net.zharok01.coralinesystems.util.MinecartGameRules;
 import net.zharok01.coralinesystems.util.block.BrewingCauldronInteractions;
 import org.slf4j.Logger;
+
+import java.util.List;
 
 @Mod(CoralineSystems.MOD_ID)
 public class CoralineSystems {
@@ -89,6 +94,34 @@ public class CoralineSystems {
             CentrifugeBlockEntity.registerDispenserBehavior(CoralineItems.ORB.get());
             CoralineBlocks.registerFlammables();
 
+            List<PotionBrewing.Mix<Potion>> potionMixes = PotionBrewingAccessor.coraline$getPotionMixes();
+            potionMixes.removeIf(mix -> mix.from.get() == Potions.AWKWARD
+                    || mix.to.get() == Potions.AWKWARD);
+
+            List<PotionBrewing.Mix<Potion>> glowstoneMixes = potionMixes.stream()
+                    .filter(mix -> {
+                        ItemStack[] ingredients = mix.ingredient.getItems();
+                        return ingredients.length == 1 && ingredients[0].getItem() == Items.GLOWSTONE_DUST;
+                    })
+                    .toList();
+            potionMixes.removeAll(glowstoneMixes);
+            for (PotionBrewing.Mix<Potion> mix : glowstoneMixes) {
+                PotionBrewingAccessor.coraline$invokeAddMix(
+                        mix.from.get(), CoralineItems.PIXIE_DUST.get(), mix.to.get());
+            }
+
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.GOLDEN_CARROT, Potions.NIGHT_VISION);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.MAGMA_CREAM, Potions.FIRE_RESISTANCE);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.RABBIT_FOOT, Potions.LEAPING);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.TURTLE_HELMET, Potions.TURTLE_MASTER);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.SUGAR, Potions.SWIFTNESS);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.PUFFERFISH, Potions.WATER_BREATHING);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.GLISTERING_MELON_SLICE, Potions.HEALING);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.SPIDER_EYE, Potions.POISON);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.GHAST_TEAR, Potions.REGENERATION);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.BLAZE_POWDER, Potions.STRENGTH);
+            PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, Items.FEATHER, Potions.SLOW_FALLING);
+
             PotionBrewingAccessor.coraline$invokeAddMix(Potions.WATER, CoralineItems.DIMENSIONAL_SHARD.get(),
                     CoralinePotions.CLARITY.get());
             PotionBrewingAccessor.coraline$invokeAddMix(CoralinePotions.CLARITY.get(), Items.REDSTONE,
@@ -106,6 +139,10 @@ public class CoralineSystems {
             event.getEntries().putAfter(
                     Items.TORCH.getDefaultInstance(),
                     CoralineBlocks.TORCH.get().asItem().getDefaultInstance(),
+                    CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+            event.getEntries().putAfter(
+                    CoralineBlocks.TORCH.get().asItem().getDefaultInstance(),
+                    CoralineBlocks.PIXIE_TORCH.get().asItem().getDefaultInstance(),
                     CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         }
     }

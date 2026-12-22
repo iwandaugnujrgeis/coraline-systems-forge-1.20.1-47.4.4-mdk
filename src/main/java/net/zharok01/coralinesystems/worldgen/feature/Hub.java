@@ -30,7 +30,6 @@ public final class Hub {
 
     private static final int CENTER_CELL = QUADRANT_CELLS * QUADRANT_CELLS - 1;
     private static final int NO_DROP = -1;
-    // Quadrant cells off both mirror axes, so a dead end here stays a dead end after mirroring.
     private static final int[] DROP_CELLS = {0, 1, 3, 4};
     private static final float BRANCH_CHANCE = 0.3F;
 
@@ -47,14 +46,12 @@ public final class Hub {
     private Hub(WorldGenLevel level, BlockPos center) {
         this.level = level;
         this.center = center;
-        // Mirrored counterparts fold to the same position, so they share a layout.
         BlockPos canonical = new BlockPos(
                 center.getX() < 0 ? -1 - center.getX() : center.getX(),
                 center.getY(),
                 center.getZ() < 0 ? -1 - center.getZ() : center.getZ());
         this.random = RandomSource.create(level.getSeed() ^ canonical.asLong());
         Block brickBlock = ForgeRegistries.BLOCKS.getValue(SMOOTH_STONE_BRICKS_ID);
-        // ASSUMPTION: the KubeJS block may be missing, so fall back to stone bricks.
         this.bricks = brickBlock == Blocks.AIR
                 ? Blocks.STONE_BRICKS.defaultBlockState()
                 : brickBlock.defaultBlockState();
@@ -66,7 +63,6 @@ public final class Hub {
                 : new BlockPos(pos.getX(), pos.getY(), -1 - pos.getZ());
     }
 
-    // center is the lowest, middle block of the mirror portal (middle floor walking level).
     public static void build(WorldGenLevel level, BlockPos center, Direction.Axis reflectionAxis) {
         new Hub(level, center).coraline$build(reflectionAxis);
     }
@@ -92,7 +88,6 @@ public final class Hub {
             visited[dropCell] = true;
         }
 
-        // Cell 2 is on a mirror axis, so it is never the center or a drop cell.
         List<Integer> frontier = new ArrayList<>();
         frontier.add(2);
         visited[2] = true;
@@ -111,13 +106,11 @@ public final class Hub {
         }
 
         if (dropCell != NO_DROP) {
-            // Exactly one link: the open drop never cuts off a route.
             visited[CENTER_CELL] = false;
             List<Direction> options = this.coraline$neighbors(dropCell, visited, true);
             this.coraline$link(plan, dropCell, options.get(this.random.nextInt(options.size())));
         }
 
-        // The portal cell opens only along the reflection axis, leaving solid posts beside the mirror.
         if (reflectionAxis == Direction.Axis.X) {
             plan.eastOpen()[1][2] = true;
         } else {
@@ -160,7 +153,6 @@ public final class Hub {
 
         for (int dx = -RADIUS; dx <= RADIUS; dx++) {
             for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                // Folding both axes onto one quadrant gives the four-way symmetry.
                 int x = RADIUS - Math.abs(dx);
                 int z = RADIUS - Math.abs(dz);
                 boolean lineX = x % CELL_PITCH == 0;
@@ -177,12 +169,11 @@ public final class Hub {
                 }
                 boolean drop = !lineX && !lineZ && z / CELL_PITCH * QUADRANT_CELLS + x / CELL_PITCH == dropCell;
 
-                this.coraline$set(dx, walkY - 1, dz, drop ? air : this.bricks);
+                this.coraline$set(dx, walkY - 1, dz, drop ? air : this.bricks, !drop);
                 for (int dy = 0; dy < CLEAR_HEIGHT; dy++) {
-                    this.coraline$set(dx, walkY + dy, dz, open ? air : dy == 0 ? baseCourse : wall);
+                    this.coraline$set(dx, walkY + dy, dz, open ? air : dy == 0 ? baseCourse : wall, !open);
                 }
-                // The next floor up overwrites this; it only remains as the top ceiling.
-                this.coraline$set(dx, walkY + CLEAR_HEIGHT, dz, this.bricks);
+                this.coraline$set(dx, walkY + CLEAR_HEIGHT, dz, this.bricks, true);
             }
         }
     }
@@ -192,19 +183,34 @@ public final class Hub {
         BlockState portal = CoralineBlocks.MIRROR.get().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_AXIS, reflectX ? Direction.Axis.Z : Direction.Axis.X);
 
+        int frameHalfWidth = PORTAL_HALF_WIDTH + 1;
+        for (int lateral = -frameHalfWidth; lateral <= frameHalfWidth; lateral++) {
+            int dx = reflectX ? 0 : lateral;
+            int dz = reflectX ? lateral : 0;
+            this.coraline$set(dx, -1, dz, this.bricks, false);
+            if (Math.abs(lateral) > PORTAL_HALF_WIDTH) {
+                for (int dy = 0; dy < PORTAL_HEIGHT; dy++) {
+                    this.coraline$set(dx, dy, dz, this.bricks, false);
+                }
+            }
+            this.coraline$set(dx, PORTAL_HEIGHT, dz, this.bricks, false);
+        }
+
         for (int lateral = -PORTAL_HALF_WIDTH; lateral <= PORTAL_HALF_WIDTH; lateral++) {
             int dx = reflectX ? 0 : lateral;
             int dz = reflectX ? lateral : 0;
-            for (int dy = 0; dy < CLEAR_HEIGHT; dy++) {
-                this.coraline$set(dx, dy, dz, dy < PORTAL_HEIGHT ? portal : Blocks.SMOOTH_STONE.defaultBlockState());
+            for (int dy = 0; dy < PORTAL_HEIGHT; dy++) {
+                this.coraline$set(dx, dy, dz, portal, false);
             }
         }
     }
 
-    private void coraline$set(int dx, int dy, int dz, BlockState state) {
+    private void coraline$set(int dx, int dy, int dz, BlockState state, boolean erodible) {
         this.pos.setWithOffset(this.center, dx, dy, dz);
         BlockState existing = this.level.getBlockState(this.pos);
-        // Never overwrite containers or unbreakable blocks (bedrock, existing portals).
+        if (erodible && existing.isAir()) {
+            return;
+        }
         if (existing.hasBlockEntity() || existing.getDestroySpeed(this.level, this.pos) < 0.0F) {
             return;
         }

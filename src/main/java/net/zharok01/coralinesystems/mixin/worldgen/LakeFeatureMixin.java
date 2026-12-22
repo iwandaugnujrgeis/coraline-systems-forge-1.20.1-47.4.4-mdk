@@ -6,9 +6,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -139,16 +137,11 @@ public abstract class LakeFeatureMixin {
 
         for (int x = 0; x < HORIZONTAL_SIZE; ++x) {
             for (int z = 0; z < HORIZONTAL_SIZE; ++z) {
-                for (int y = WATER_SURFACE_LAYER; y < VERTICAL_SIZE; ++y) {
-                    if (shape[(x * HORIZONTAL_SIZE + z) * VERTICAL_SIZE + y]) {
-                        BlockPos airPos = basePos.offset(x, y, z);
-                        BlockPos floorPos = airPos.below();
-                        if (level.getBlockState(floorPos).is(Blocks.DIRT)
-                                && level.getBrightness(LightLayer.SKY, airPos) > 0) {
-                            BlockState surfaceState = level.getBiome(airPos).is(Biomes.MUSHROOM_FIELDS)
-                                    ? Blocks.MYCELIUM.defaultBlockState()
-                                    : Blocks.GRASS_BLOCK.defaultBlockState();
-                            level.setBlock(floorPos, surfaceState, 2);
+                for (int y = 0; y < VERTICAL_SIZE; ++y) {
+                    if (coraline$isBoundary(shape, x, z, y)) {
+                        BlockPos boundaryPos = basePos.offset(x, y, z);
+                        if (level.getBlockState(boundaryPos).is(Blocks.DIRT)) {
+                            level.setBlock(boundaryPos, Blocks.COARSE_DIRT.defaultBlockState(), 2);
                         }
                     }
                 }

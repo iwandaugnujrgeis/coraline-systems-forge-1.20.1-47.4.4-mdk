@@ -76,7 +76,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "farmersdelight:pumpkin_slice"
+          "name": "kubejs:pumpkin_slice"
         },
         {
           "type": "minecraft:item",

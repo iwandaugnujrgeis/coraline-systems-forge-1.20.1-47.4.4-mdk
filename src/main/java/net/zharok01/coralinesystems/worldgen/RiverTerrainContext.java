@@ -1,6 +1,7 @@
 package net.zharok01.coralinesystems.worldgen;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -9,6 +10,11 @@ import mod.bluestaggo.modernerbeta.api.level.chunk.ChunkProviderNoise;
 import mod.bluestaggo.modernerbeta.api.level.chunk.noise.NoiseSampler;
 import mod.bluestaggo.modernerbeta.util.noise.SimplexNoise;
 import mod.bluestaggo.modernerbeta.level.biome.provider.fractal.ExtendedBiomeId;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.zharok01.coralinesystems.mixin.accessor.ChunkProviderNoiseAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.ChunkProviderSeedAccessor;
 import net.zharok01.coralinesystems.mixin.accessor.NoiseSamplerAccessor;
@@ -17,6 +23,7 @@ public final class RiverTerrainContext {
 
     private static final int BIOME_QUART_SIZE = 4;
     private static final int DISTANCE_SEARCH_CELLS = 8;
+    private static final int MAX_DETACHED_RIVER_COMPONENT_SIZE = 1024;
     private static final int[] DISTANCE_SAMPLE_OFFSETS = {-BIOME_QUART_SIZE, 0, BIOME_QUART_SIZE};
     private static final int[] DISTANCE_SAMPLE_WEIGHTS = {1, 2, 1};
     private static final double RIVER_BED_DEPTH = 1.0;
@@ -42,12 +49,26 @@ public final class RiverTerrainContext {
     private static final double RIVER_BAY_THRESHOLD = 0.35;
     private static final double RIVER_BAY_AMPLITUDE = 4.0;
     private static final double RIVER_WIDTH_FADE_START = 16.0;
+    private static final double GORGE_REGION_NOISE_SCALE = 0.0035;
+    private static final double GORGE_REGION_THRESHOLD = 0.48;
+    private static final double GORGE_REGION_FADE_END = 0.82;
+    private static final double GORGE_CORE_FADE_START = -2.0;
+    private static final double GORGE_CORE_FADE_END = 2.0;
+    private static final double GORGE_WALL_NOISE_SCALE = 0.045;
+    private static final double GORGE_WALL_JAGGEDNESS = 3.5;
+    private static final double GORGE_DEPTH_BASE = 12.0;
+    private static final double GORGE_BED_STEP_NOISE_SCALE = 0.035;
+    private static final int GORGE_BED_STEP_LEVELS = 3;
+    private static final double GORGE_BED_STEP_HEIGHT = 2.0;
     private static final double DENSITY_SCALE = 8.0;
     private static final long RIVERBED_NOISE_SEED_SALT = 0x6A09E667F3BCC909L;
     private static final long SHORE_NOISE_SEED_SALT = 0xBB67AE8584CAA73BL;
     private static final long CHANNEL_WARP_X_SEED_SALT = 0x3C6EF372FE94F82BL;
     private static final long CHANNEL_WARP_Z_SEED_SALT = 0xA54FF53A5F1D36F1L;
     private static final long RIVER_WIDTH_NOISE_SEED_SALT = 0x510E527FADE682D1L;
+    private static final long GORGE_REGION_NOISE_SEED_SALT = 0x1F83D9ABFB41BD6BL;
+    private static final long GORGE_WALL_NOISE_SEED_SALT = 0x5BE0CD19137E2179L;
+    private static final long GORGE_BED_NOISE_SEED_SALT = 0xCBBB9D5DC1059ED8L;
     private static final ThreadLocal<SampleState> SAMPLE_STATE =
             ThreadLocal.withInitial(SampleState::new);
 
@@ -82,6 +103,9 @@ public final class RiverTerrainContext {
             state.channelWarpXNoise = new SimplexNoise(new Random(worldSeed ^ CHANNEL_WARP_X_SEED_SALT));
             state.channelWarpZNoise = new SimplexNoise(new Random(worldSeed ^ CHANNEL_WARP_Z_SEED_SALT));
             state.riverWidthNoise = new SimplexNoise(new Random(worldSeed ^ RIVER_WIDTH_NOISE_SEED_SALT));
+            state.gorgeRegionNoise = new SimplexNoise(new Random(worldSeed ^ GORGE_REGION_NOISE_SEED_SALT));
+            state.gorgeWallNoise = new SimplexNoise(new Random(worldSeed ^ GORGE_WALL_NOISE_SEED_SALT));
+            state.gorgeBedNoise = new SimplexNoise(new Random(worldSeed ^ GORGE_BED_NOISE_SEED_SALT));
         }
 
         state.noiseSampler = noiseSampler;
@@ -98,6 +122,157 @@ public final class RiverTerrainContext {
 
     public static void coraline$clear() {
         SAMPLE_STATE.remove();
+    }
+
+    @SuppressWarnings("null")
+    public static void coraline$removeDetachedRiverTerrain(ChunkAccess chunk) {
+        SampleState state = SAMPLE_STATE.get();
+        ChunkProviderNoise provider = state.provider;
+        if (state.chunkProvider == null || provider == null
+                || chunk.getPos().x != state.chunkX || chunk.getPos().z != state.chunkZ) {
+            return;
+        }
+
+        boolean hasRiverInfluence = false;
+        for (int column = 0; column < state.influence.length; column++) {
+            if (state.calculated[column] && state.influence[column] > 0.0) {
+                hasRiverInfluence = true;
+                break;
+            }
+        }
+        if (!hasRiverInfluence) {
+            return;
+        }
+
+        int minY = chunk.getMinBuildHeight();
+        int height = chunk.getHeight();
+        int chunkStartX = chunk.getPos().getMinBlockX();
+        int chunkStartZ = chunk.getPos().getMinBlockZ();
+        int volume = height * 256;
+        boolean[] visited = new boolean[volume];
+        int[] component = new int[volume];
+        BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+        boolean removedTerrain = false;
+
+        for (int index = 0; index < volume; index++) {
+            if (visited[index]) {
+                continue;
+            }
+
+            int yIndex = index >>> 8;
+            int x = index >>> 4 & 15;
+            int z = index & 15;
+            blockPos.set(chunkStartX + x, minY + yIndex, chunkStartZ + z);
+            if (!coraline$isTerrainBlock(chunk.getBlockState(blockPos))) {
+                visited[index] = true;
+                continue;
+            }
+
+            visited[index] = true;
+            component[0] = index;
+            int componentSize = 1;
+            boolean touchesChunkBoundary = false;
+            boolean intersectsRiverInfluence = false;
+
+            for (int next = 0; next < componentSize; next++) {
+                int componentIndex = component[next];
+                int componentYIndex = componentIndex >>> 8;
+                int componentX = componentIndex >>> 4 & 15;
+                int componentZ = componentIndex & 15;
+                int worldY = minY + componentYIndex;
+
+                if (componentX == 0 || componentX == 15 || componentZ == 0 || componentZ == 15
+                        || componentYIndex == 0 || componentYIndex == height - 1) {
+                    touchesChunkBoundary = true;
+                }
+                int columnIndex = componentX | componentZ << 4;
+                intersectsRiverInfluence |= state.calculated[columnIndex]
+                        && state.influence[columnIndex] > 0.0;
+
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX - 1, worldY, componentZ, chunkStartX, chunkStartZ, minY, height
+                );
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX + 1, worldY, componentZ, chunkStartX, chunkStartZ, minY, height
+                );
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX, worldY - 1, componentZ, chunkStartX, chunkStartZ, minY, height
+                );
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX, worldY + 1, componentZ, chunkStartX, chunkStartZ, minY, height
+                );
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX, worldY, componentZ - 1, chunkStartX, chunkStartZ, minY, height
+                );
+                componentSize = coraline$enqueueTerrainBlock(
+                        chunk, visited, component, componentSize, blockPos,
+                        componentX, worldY, componentZ + 1, chunkStartX, chunkStartZ, minY, height
+                );
+            }
+
+            if (!touchesChunkBoundary && intersectsRiverInfluence
+                    && componentSize <= MAX_DETACHED_RIVER_COMPONENT_SIZE) {
+                for (int componentIndex = 0; componentIndex < componentSize; componentIndex++) {
+                    int blockIndex = component[componentIndex];
+                    blockPos.set(
+                            chunkStartX + (blockIndex >>> 4 & 15),
+                            minY + (blockIndex >>> 8),
+                            chunkStartZ + (blockIndex & 15)
+                    );
+                    chunk.setBlockState(blockPos, Blocks.AIR.defaultBlockState(), false);
+                }
+                removedTerrain = true;
+            }
+        }
+
+        if (removedTerrain) {
+            Heightmap.primeHeightmaps(
+                    chunk,
+                    EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG)
+            );
+        }
+    }
+
+    private static int coraline$enqueueTerrainBlock(
+            ChunkAccess chunk,
+            boolean[] visited,
+            int[] component,
+            int componentSize,
+            BlockPos.MutableBlockPos blockPos,
+            int x,
+            int y,
+            int z,
+            int chunkStartX,
+            int chunkStartZ,
+            int minY,
+            int height
+    ) {
+        if (x < 0 || x >= 16 || z < 0 || z >= 16 || y < minY || y >= minY + height) {
+            return componentSize;
+        }
+
+        int index = (y - minY << 8) | (x << 4) | z;
+        if (visited[index]) {
+            return componentSize;
+        }
+
+        visited[index] = true;
+        blockPos.set(chunkStartX + x, y, chunkStartZ + z);
+        if (!coraline$isTerrainBlock(chunk.getBlockState(blockPos))) {
+            return componentSize;
+        }
+
+        component[componentSize] = index;
+        return componentSize + 1;
+    }
+
+    private static boolean coraline$isTerrainBlock(BlockState blockState) {
+        return !blockState.isAir() && blockState.getFluidState().isEmpty();
     }
 
     public static void coraline$setY(NoiseSampler noiseSampler, double deltaY) {
@@ -181,10 +356,63 @@ public final class RiverTerrainContext {
                 * coraline$smootherstep(0.0, BANK_EDGE_SMOOTHING, outsideDistance);
         double bedNoiseWeight = coraline$smootherstep(-2.0, 2.0, signedDistance);
         double bedDowncut = coraline$riverbedDowncut(state, blockX, blockZ);
+        double gorgeDowncut = coraline$gorgeDowncut(state, blockX, blockZ, signedDistance);
         state.targetSurfaceY[cacheIndex] = bedY
                 + smoothedRise * BANK_RISE_PER_BLOCK
-                - bedDowncut * bedNoiseWeight;
+                - bedDowncut * bedNoiseWeight
+                - gorgeDowncut;
         state.calculated[cacheIndex] = true;
+    }
+
+    private static double coraline$gorgeDowncut(
+            SampleState state,
+            int blockX,
+            int blockZ,
+            double signedDistance
+    ) {
+        double regionNoise = state.gorgeRegionNoise.sample(
+                blockX,
+                blockZ,
+                GORGE_REGION_NOISE_SCALE,
+                GORGE_REGION_NOISE_SCALE
+        );
+        double regionWeight = coraline$smootherstep(
+                GORGE_REGION_THRESHOLD,
+                GORGE_REGION_FADE_END,
+                regionNoise
+        );
+        if (regionWeight == 0.0) {
+            return 0.0;
+        }
+
+        double wallNoise = state.gorgeWallNoise.sample(
+                blockX,
+                blockZ,
+                GORGE_WALL_NOISE_SCALE,
+                GORGE_WALL_NOISE_SCALE
+        );
+        double gorgeCoreWeight = coraline$smootherstep(
+                GORGE_CORE_FADE_START,
+                GORGE_CORE_FADE_END,
+                signedDistance + wallNoise * GORGE_WALL_JAGGEDNESS
+        );
+        if (gorgeCoreWeight == 0.0) {
+            return 0.0;
+        }
+
+        double bedNoise = state.gorgeBedNoise.sample(
+                blockX,
+                blockZ,
+                GORGE_BED_STEP_NOISE_SCALE,
+                GORGE_BED_STEP_NOISE_SCALE
+        );
+        double normalizedBedNoise = (Math.max(-1.0, Math.min(1.0, bedNoise)) + 1.0) * 0.5;
+        int bedStep = Math.min(
+                GORGE_BED_STEP_LEVELS,
+                (int) (normalizedBedNoise * (GORGE_BED_STEP_LEVELS + 1))
+        );
+        double steppedDepth = GORGE_DEPTH_BASE + bedStep * GORGE_BED_STEP_HEIGHT;
+        return steppedDepth * regionWeight * gorgeCoreWeight;
     }
 
     private static double coraline$riverbedDowncut(SampleState state, int blockX, int blockZ) {
@@ -398,6 +626,9 @@ public final class RiverTerrainContext {
         private SimplexNoise channelWarpXNoise;
         private SimplexNoise channelWarpZNoise;
         private SimplexNoise riverWidthNoise;
+        private SimplexNoise gorgeRegionNoise;
+        private SimplexNoise gorgeWallNoise;
+        private SimplexNoise gorgeBedNoise;
         private ChunkProviderNoise provider;
         private ChunkProviderForcedHeight chunkProvider;
         private NoiseSampler noiseSampler;

@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(VariableSizeContainerScreen.class)
 public abstract class VariableSizeContainerScreenMixin extends AbstractContainerScreen<VariableSizeContainerMenu> {
 
-    // Disabled this for now since I'm back to 9 slots
     protected VariableSizeContainerScreenMixin(VariableSizeContainerMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
