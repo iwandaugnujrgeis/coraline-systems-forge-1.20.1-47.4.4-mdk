@@ -15,7 +15,7 @@ import net.zharok01.coralinesystems.worldgen.feature.FallenTreeFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LabyrinthFeature;
 import net.zharok01.coralinesystems.worldgen.feature.LegacyFancyOakFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MagmaConversionFeature;
-import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeonFeature;
+import net.zharok01.coralinesystems.worldgen.feature.HubFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MixedMushroomFeature;
 import net.zharok01.coralinesystems.worldgen.feature.PhantomTunnelFeature;
 import net.zharok01.coralinesystems.worldgen.feature.MonsterRoomSurface;
@@ -68,7 +68,7 @@ public class CoralineFeatures {
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> HUB = FEATURES.register(
 			"hub",
-			() -> new MirrorDungeonFeature(NoneFeatureConfiguration.CODEC)
+			() -> new HubFeature(NoneFeatureConfiguration.CODEC)
 	);
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> MONSTER_ROOM_SURFACE = FEATURES.register(

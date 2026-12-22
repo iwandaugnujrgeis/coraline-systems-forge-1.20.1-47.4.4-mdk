@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-public class MirrorDungeonFeature extends Feature<NoneFeatureConfiguration> {
+public class HubFeature extends Feature<NoneFeatureConfiguration> {
 
     private static final int REGION_CHUNKS = 14;
     private static final int SEPARATION_CHUNKS = 4;
@@ -22,7 +22,7 @@ public class MirrorDungeonFeature extends Feature<NoneFeatureConfiguration> {
     private static final long REGION_Z_SALT = 132897987541L;
     private static final long FEATURE_SALT = 0x4D1A2206L;
 
-    public MirrorDungeonFeature(Codec<NoneFeatureConfiguration> codec) {
+    public HubFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
     }
 
@@ -60,7 +60,7 @@ public class MirrorDungeonFeature extends Feature<NoneFeatureConfiguration> {
                 isWorldGeneration ? hiddenY : origin.getY(),
                 chunkZ < 0 ? -1 - foldedCenterZ : foldedCenterZ);
 
-        MirrorDungeon.build(level, center, reflectionAxis);
+        Hub.build(level, center, reflectionAxis);
         return true;
     }
 }

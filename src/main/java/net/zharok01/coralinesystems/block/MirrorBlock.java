@@ -34,7 +34,7 @@ import net.zharok01.coralinesystems.registry.CoralineParticles;
 import net.zharok01.coralinesystems.registry.CoralineSounds;
 import net.zharok01.coralinesystems.registry.CoralineStats;
 import net.zharok01.coralinesystems.registry.CoralineTriggers;
-import net.zharok01.coralinesystems.worldgen.feature.MirrorDungeon;
+import net.zharok01.coralinesystems.worldgen.feature.Hub;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
@@ -148,9 +148,9 @@ public class MirrorBlock extends Block implements LiquidBlockContainer {
         }
         mirrorBase = mirrorBase.relative(positive, width / 2);
 
-        BlockPos reflectedMirror = MirrorDungeon.coraline$reflect(mirrorBase, reflectionAxis);
+        BlockPos reflectedMirror = Hub.coraline$reflect(mirrorBase, reflectionAxis);
         if (!level.getBlockState(reflectedMirror).is(CoralineBlocks.MIRROR.get())) {
-            MirrorDungeon.build(level, reflectedMirror, reflectionAxis);
+            Hub.build(level, reflectedMirror, reflectionAxis);
         }
 
         double destinationX = reflectionAxis == Direction.Axis.X ? -entity.getX() : entity.getX();
