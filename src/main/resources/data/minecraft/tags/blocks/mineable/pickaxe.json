@@ -90,6 +90,9 @@
     "coraline_systems:smooth_basalt_wall",
     "coraline_systems:polished_basalt_stairs",
     "coraline_systems:polished_basalt_slab",
-    "coraline_systems:polished_basalt_wall"
+    "coraline_systems:polished_basalt_wall",
+    "coraline_systems:smooth_stone_brick_stairs",
+    "coraline_systems:smooth_stone_brick_slab",
+    "coraline_systems:smooth_stone_brick_wall"
   ]
 }

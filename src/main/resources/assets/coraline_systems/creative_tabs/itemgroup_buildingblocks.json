@@ -525,6 +525,15 @@
       "item": "kubejs:smooth_stone_bricks"
     },
     {
+      "item": "coraline_systems:smooth_stone_brick_stairs"
+    },
+    {
+      "item": "coraline_systems:smooth_stone_brick_slab"
+    },
+    {
+      "item": "coraline_systems:smooth_stone_brick_wall"
+    },
+    {
       "item": "minecraft:stone_bricks"
     },
     {
@@ -802,36 +811,6 @@
     },
     {
       "item": "supplementaries:soap_block"
-    },
-    {
-      "item": "minecraft:prismarine"
-    },
-    {
-      "item": "minecraft:prismarine_stairs"
-    },
-    {
-      "item": "minecraft:prismarine_slab"
-    },
-    {
-      "item": "minecraft:prismarine_wall"
-    },
-    {
-      "item": "minecraft:prismarine_bricks"
-    },
-    {
-      "item": "minecraft:prismarine_brick_stairs"
-    },
-    {
-      "item": "minecraft:prismarine_brick_slab"
-    },
-    {
-      "item": "minecraft:dark_prismarine"
-    },
-    {
-      "item": "minecraft:dark_prismarine_stairs"
-    },
-    {
-      "item": "minecraft:dark_prismarine_slab"
     },
     {
       "item": "minecraft:quartz_block"

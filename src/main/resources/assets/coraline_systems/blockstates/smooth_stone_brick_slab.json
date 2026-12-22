@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": {"model": "coraline_systems:block/smooth_stone_brick_slab"},
+    "type=double": {"model": "coraline_systems:block/smooth_stone_brick"},
+    "type=top": {"model": "coraline_systems:block/smooth_stone_brick_slab_top"}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:stonecutting",
+  "group": "smooth_stone_brick_wall",
+  "count": 1,
+  "ingredient": {
+    "item": "kubejs:smooth_stone_bricks"
+  },
+  "result": "coraline_systems:smooth_stone_brick_wall"
+}

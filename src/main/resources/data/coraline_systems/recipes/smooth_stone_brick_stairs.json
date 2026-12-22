@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "smooth_stone_brick_stairs",
+  "key": {
+    "#": {
+      "item": "kubejs:smooth_stone_bricks"
+    }
+  },
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "result": {
+    "count": 4,
+    "item": "coraline_systems:smooth_stone_brick_stairs"
+  },
+  "show_notification": true
+}
