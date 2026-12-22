@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "pixie_dust",
+  "ingredients": [
+    {
+      "item": "coraline_systems:orb"
+    }
+  ],
+  "result": {
+    "count": 3,
+    "item": "coraline_systems:pixie_dust"
+  }
+}

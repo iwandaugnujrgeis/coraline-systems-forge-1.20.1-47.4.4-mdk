@@ -159,6 +159,24 @@ public class CoralineBlocks {
 			() -> new LimitedWallTorchBlock(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOD).pushReaction(PushReaction.DESTROY), ParticleTypes.FLAME)
 	);
 
+	public static final RegistryObject<Block> PIXIE_TORCH = registerWithoutItem("pixie_torch",
+			() -> new PixieTorchBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.instabreak()
+					.lightLevel(state -> 14)
+					.sound(SoundType.METAL)
+					.pushReaction(PushReaction.DESTROY))
+	);
+
+	public static final RegistryObject<Block> PIXIE_WALL_TORCH = registerWithoutItem("pixie_wall_torch",
+			() -> new PixieWallTorchBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.instabreak()
+					.lightLevel(state -> 14)
+					.sound(SoundType.METAL)
+					.pushReaction(PushReaction.DESTROY))
+	);
+
 	public static final RegistryObject<Block> WHITE_MUSHROOM = register("white_mushroom",
 			() -> new MushroomBlock(
 					BlockBehaviour.Properties.of()
@@ -388,6 +406,8 @@ public class CoralineBlocks {
 	public static void registerRenderLayers() {
 		ItemBlockRenderTypes.setRenderLayer(WALL_TORCH.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(TORCH.get(), RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(PIXIE_WALL_TORCH.get(), RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(PIXIE_TORCH.get(), RenderType.cutout());
 		ItemBlockRenderTypes.setRenderLayer(STATIC_PORTAL_BLOCK.get(), RenderType.translucent());
 		ItemBlockRenderTypes.setRenderLayer(MIRROR.get(), RenderType.translucent());
 		ItemBlockRenderTypes.setRenderLayer(WHITE_MUSHROOM.get(), RenderType.cutout());

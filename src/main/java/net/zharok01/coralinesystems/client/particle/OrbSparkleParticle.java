@@ -8,6 +8,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
@@ -22,13 +23,15 @@ public class OrbSparkleParticle extends TextureSheetParticle {
     };
 
     private final SpriteSet sprites;
+    private final boolean fullBright;
 
     protected OrbSparkleParticle(ClientLevel level, double x, double y, double z,
                                  double xd, double yd, double zd,
                                  SpriteSet sprites, float baseR, float baseG, float baseB,
-                                 float colorVariation) {
+                                 float colorVariation, boolean fullBright) {
         super(level, x, y, z);
         this.sprites = sprites;
+        this.fullBright = fullBright;
 
         this.xd = xd;
         this.yd = yd;
@@ -46,6 +49,20 @@ public class OrbSparkleParticle extends TextureSheetParticle {
         this.setSpriteFromAge(sprites);
     }
 
+    static float[] coraline$getOrbSparkleColor(RandomSource random) {
+        float colorPosition = random.nextFloat() * (ORB_COLOR_STOPS.length - 1);
+        int firstStop = (int) colorPosition;
+        float colorBlend = colorPosition - firstStop;
+        float[] startColor = ORB_COLOR_STOPS[firstStop];
+        float[] endColor = ORB_COLOR_STOPS[firstStop + 1];
+
+        return new float[] {
+                startColor[0] + (endColor[0] - startColor[0]) * colorBlend,
+                startColor[1] + (endColor[1] - startColor[1]) * colorBlend,
+                startColor[2] + (endColor[2] - startColor[2]) * colorBlend
+        };
+    }
+
     @Override
     public @NotNull ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_LIT;
@@ -53,6 +70,10 @@ public class OrbSparkleParticle extends TextureSheetParticle {
 
     @Override
     protected int getLightColor(float partialTick) {
+        if (this.fullBright) {
+            return LightTexture.FULL_BRIGHT;
+        }
+
         int packed = super.getLightColor(partialTick);
         int block = LightTexture.block(packed);
         int sky = LightTexture.sky(packed);
@@ -78,18 +99,14 @@ public class OrbSparkleParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(@NotNull SimpleParticleType type, @NotNull ClientLevel level,
                                        double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            float colorPosition = level.getRandom().nextFloat() * (ORB_COLOR_STOPS.length - 1);
-            int firstStop = (int) colorPosition;
-            float colorBlend = colorPosition - firstStop;
-            float[] startColor = ORB_COLOR_STOPS[firstStop];
-            float[] endColor = ORB_COLOR_STOPS[firstStop + 1];
-
-            return new OrbSparkleParticle(level, x, y, z, xSpeed, ySpeed, zSpeed,
+            OrbSparkleParticle particle = new OrbSparkleParticle(level, x, y, z, xSpeed, ySpeed, zSpeed,
                     sprites,
-                    startColor[0] + (endColor[0] - startColor[0]) * colorBlend,
-                    startColor[1] + (endColor[1] - startColor[1]) * colorBlend,
-                    startColor[2] + (endColor[2] - startColor[2]) * colorBlend,
-                    0.0F);
+                    1.0F, 1.0F, 1.0F, 0.0F, true);
+            float[] color = coraline$getOrbSparkleColor(level.getRandom());
+            particle.rCol = color[0];
+            particle.gCol = color[1];
+            particle.bCol = color[2];
+            return particle;
         }
     }
 
@@ -107,7 +124,7 @@ public class OrbSparkleParticle extends TextureSheetParticle {
         public Particle createParticle(@NotNull SimpleParticleType type, @NotNull ClientLevel level,
                                        double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             return new OrbSparkleParticle(level, x, y, z, xSpeed, ySpeed, zSpeed,
-                    sprites, 0.5f, 0.9f, 1.0f, 0.15F);
+                    sprites, 0.5f, 0.9f, 1.0f, 0.15F, false);
         }
     }
 
@@ -125,7 +142,7 @@ public class OrbSparkleParticle extends TextureSheetParticle {
         public Particle createParticle(@NotNull SimpleParticleType type, @NotNull ClientLevel level,
                                        double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             return new OrbSparkleParticle(level, x, y, z, xSpeed, ySpeed, zSpeed,
-                    sprites, 0.2f, 0.85f, 1.0f, 0.15F);
+                    sprites, 0.2f, 0.85f, 1.0f, 0.15F, false);
         }
     }
 

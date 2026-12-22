@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "pixie_torch",
+  "key": {
+    "P": {
+      "item": "coraline_systems:pixie_dust"
+    },
+    "S": {
+      "item": "kubejs:silver_nugget"
+    }
+  },
+  "pattern": [
+    "P",
+    "S"
+  ],
+  "result": {
+    "count": 4,
+    "item": "coraline_systems:pixie_torch"
+  },
+  "show_notification": true
+}

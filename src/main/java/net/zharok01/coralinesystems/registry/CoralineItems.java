@@ -28,6 +28,13 @@ public class CoralineItems {
 			Direction.DOWN
 	));
 
+	public static final RegistryObject<Item> PIXIE_TORCH = register("pixie_torch", () -> new StandingAndWallBlockItem(
+			CoralineBlocks.PIXIE_TORCH.get(),
+			CoralineBlocks.PIXIE_WALL_TORCH.get(),
+			new Item.Properties(),
+			Direction.DOWN
+	));
+
 	public static final RegistryObject<Item> RAW_VENISON = register("raw_venison",
 			() -> new Item(new Item.Properties().stacksTo(8)
 					.food(new FoodProperties.Builder()
@@ -121,6 +128,9 @@ public class CoralineItems {
 			"orb",
 			() -> new OrbItem(new Item.Properties().stacksTo(64))
 	);
+
+	public static final RegistryObject<Item> PIXIE_DUST = register("pixie_dust",
+			() -> new Item(new Item.Properties()));
 
 	public static final RegistryObject<Item> TEA_LEAVES = register("tea_leaves",
 			() -> new Item(new Item.Properties().stacksTo(16)
