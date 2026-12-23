@@ -382,10 +382,29 @@
     "category": "neutral",
     "sounds": [
       {
-        "name": "coraline_systems:special_score"
+        "name": "minecraft:block.note_block.pling",
+        "type": "event"
       }
     ],
     "subtitle": "coraline_systems.sound.subtitle.special_score"
+  },
+  "blaze_shoot": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "blaze_song": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.ambient",
+        "type": "event"
+      }
+    ]
   },
   "subwoofer_boom": {
     "category": "neutral",
@@ -1052,41 +1071,6 @@
         "volume": 1.5,
         "pitch": 0.8
       }
-    ]
-  },
-  "bird_idle": {
-    "category": "neutral",
-    "subtitle": "subtitle.coraline_systems.bird_idle",
-    "sounds": [
-      "coraline_systems:entity/bird/idle"
-    ]
-  },
-  "bird_hurt": {
-    "category": "neutral",
-    "subtitle": "subtitle.coraline_systems.bird_hurt",
-    "sounds": [
-      "coraline_systems:entity/bird/hurt"
-    ]
-  },
-  "bird_death": {
-    "category": "neutral",
-    "subtitle": "subtitle.coraline_systems.bird_death",
-    "sounds": [
-      "coraline_systems:entity/bird/death"
-    ]
-  },
-  "mourning_dove": {
-    "category": "neutral",
-    "subtitle": "subtitle.coraline_systems.mourning_dove",
-    "sounds": [
-      "coraline_systems:entity/bird/idle_dove1"
-    ]
-  },
-  "idle_dove": {
-    "category": "neutral",
-    "subtitle": "subtitle.coraline_systems.idle_dove",
-    "sounds": [
-      "coraline_systems:entity/bird/idle_chickadee1"
     ]
   },
   "drip_blood": {

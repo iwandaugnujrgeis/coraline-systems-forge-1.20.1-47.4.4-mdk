@@ -91,7 +91,7 @@ public abstract class PlayerMixin extends LivingEntity {
     private void coraline$overrideHurtSound(DamageSource damageSource, CallbackInfoReturnable<SoundEvent> cir) {
         if (this.level().isClientSide) return;
         SkinVariant variant = PlayerSkinAttachments.getVariant((ServerPlayer) (Object) this);
-        if (variant == SkinVariant.STEVE || variant == SkinVariant.GREEN_STEVE) {
+        if (variant == SkinVariant.STEVE) {
             cir.setReturnValue(CoralineSounds.STEVE_HURT.get());
         }
     }

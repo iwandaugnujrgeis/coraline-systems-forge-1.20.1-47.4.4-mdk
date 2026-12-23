@@ -6,9 +6,6 @@
       "item": "minecraft:grass_block"
     },
     {
-      "item": "minecraft:podzol"
-    },
-    {
       "item": "minecraft:mycelium"
     },
     {
@@ -37,12 +34,6 @@
     },
     {
       "item": "minecraft:ice"
-    },
-    {
-      "item": "minecraft:packed_ice"
-    },
-    {
-      "item": "minecraft:blue_ice"
     },
     {
       "item": "minecraft:snow_block"
@@ -88,9 +79,6 @@
     },
     {
       "item": "minecraft:jungle_leaves"
-    },
-    {
-      "item": "minecraft:acacia_leaves"
     },
     {
       "item": "minecraft:dark_oak_leaves"
@@ -142,9 +130,6 @@
     },
     {
       "item": "minecraft:jungle_sapling"
-    },
-    {
-      "item": "minecraft:acacia_sapling"
     },
     {
       "item": "minecraft:dark_oak_sapling"
@@ -238,18 +223,6 @@
     },
     {
       "item": "minecraft:lily_of_the_valley"
-    },
-    {
-      "item": "sweety_garden:hepatica"
-    },
-    {
-      "item": "sweety_garden:purple_shamrock"
-    },
-    {
-      "item": "sweety_garden:wood_anemone"
-    },
-    {
-      "item": "sweety_garden:wood_sorrel"
     },
     {
       "item": "minecraft:pink_petals"

@@ -9,21 +9,6 @@
       "item": "minecraft:furnace"
     },
     {
-      "item": "minecraft:stonecutter"
-    },
-    {
-      "item": "minecraft:lodestone"
-    },
-    {
-      "item": "minecraft:spawner"
-    },
-    {
-      "item": "coraline_systems:altar"
-    },
-    {
-      "item": "coraline_systems:tesseract"
-    },
-    {
       "item": "coraline_systems:centrifuge"
     },
     {
@@ -37,9 +22,6 @@
     },
     {
       "item": "minecraft:trapped_chest"
-    },
-    {
-      "item": "minecraft:ender_chest"
     },
     {
       "item": "coraline_systems:container"
@@ -98,8 +80,17 @@
     {
       "item": "minecraft:redstone_lamp"
     },
+{
+      "item": "minecraft:stonecutter"
+    },
     {
-      "item": "rediscovered:obsidian_bulb"
+      "item": "minecraft:lodestone"
+    },
+    {
+      "item": "minecraft:spawner"
+    },
+    {
+      "item": "coraline_systems:altar"
     },
     {
       "item": "minecraft:brewing_stand"
@@ -145,12 +136,6 @@
     },
     {
       "item": "minecraft:jungle_hanging_sign"
-    },
-    {
-      "item": "minecraft:acacia_sign"
-    },
-    {
-      "item": "minecraft:acacia_hanging_sign"
     },
     {
       "item": "minecraft:dark_oak_sign"
@@ -208,9 +193,6 @@
     },
     {
       "item": "supplementaries:enderman_head"
-    },
-    {
-      "item": "rediscovered:red_dragon_egg"
     },
     {
       "item": "minecraft:infested_stone"

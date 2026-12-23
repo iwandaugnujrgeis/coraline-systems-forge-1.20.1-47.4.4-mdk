@@ -23,7 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BoatMovementMixin {
 
     @Unique private static final float BOAT_SPEED_SCALE = 0.85F;
-    @Unique private static final double MINIMUM_BREAK_SPEED = 0.15D;
+    // ASSUMPTION: The speed cap is the equilibrium from scaled vanilla thrust and water friction.
+    @Unique private static final double BOAT_WATER_FRICTION = 0.9D;
+    @Unique private static final double FULL_SPEED_BREAK_RATIO = 0.9D;
+    @Unique private static final double MAX_HORIZONTAL_SPEED =
+            0.04D * BOAT_SPEED_SCALE / (1.0D - BOAT_WATER_FRICTION);
+    @Unique private static final double FULL_SPEED_BREAK_THRESHOLD =
+            MAX_HORIZONTAL_SPEED * FULL_SPEED_BREAK_RATIO;
     @Unique private static final double COLLISION_PROBE_DISTANCE = 0.01D;
 
     @ModifyConstant(method = "controlBoat", constant = @Constant(floatValue = 0.04F))
@@ -46,6 +52,16 @@ public abstract class BoatMovementMixin {
         callbackInfo.setReturnValue(1);
     }
 
+    @Inject(method = "getPassengersRidingOffset", at = @At("HEAD"), cancellable = true)
+    private void coraline$useOldPassengerHeight(CallbackInfoReturnable<Double> callbackInfo) {
+        callbackInfo.setReturnValue(0.0D);
+    }
+
+    @Inject(method = "getSinglePassengerXOffset", at = @At("HEAD"), cancellable = true)
+    private void coraline$useOldPassengerSeatPosition(CallbackInfoReturnable<Float> callbackInfo) {
+        callbackInfo.setReturnValue(-0.4F);
+    }
+
     @WrapOperation(
             method = "tick",
             at = @At(
@@ -62,7 +78,7 @@ public abstract class BoatMovementMixin {
     ) {
         original.call(boat, moverType, movement);
         if (boat.level().isClientSide || !boat.horizontalCollision
-                || Math.hypot(movement.x, movement.z) <= MINIMUM_BREAK_SPEED
+                || Math.hypot(movement.x, movement.z) < FULL_SPEED_BREAK_THRESHOLD
                 || !coraline$hasFullBlockImpact(boat, movement)) {
             return;
         }

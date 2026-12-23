@@ -19,7 +19,7 @@ public class PlayerClientSkinMixin {
         Player player = (Player) (Object) this;
         SkinVariant variant = ClientSkinOverrideCache.get(player.getUUID());
 
-        if (variant == SkinVariant.STEVE || variant == SkinVariant.GREEN_STEVE) {
+        if (variant == SkinVariant.STEVE) {
             cir.setReturnValue(CoralineSounds.STEVE_HURT.get());
         }
     }

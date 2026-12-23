@@ -15,7 +15,7 @@ import java.util.UUID;
 public class CoralineCapeRegistry {
 
     private static final ResourceLocation LEAD_DEV_CAPE = cape("developer_cape");
-    private static final ResourceLocation CONTRIBUTOR_CAPE = cape("contributor_cape");
+    // private static final ResourceLocation CONTRIBUTOR_CAPE = cape("contributor_cape");
     private static final ResourceLocation SUGGESTER_CAPE = cape("suggester_cape");
 
     @SuppressWarnings("removal")
@@ -30,18 +30,14 @@ public class CoralineCapeRegistry {
         register("e2f8285b-7d5c-4c54-8226-9b3fbbafe9c0", LEAD_DEV_CAPE); // Anya
         register("d5ce569a-7891-4a31-93ea-c812a0628d45", LEAD_DEV_CAPE); // Me
 
-        // Contributors:
-        // register("d5ce569a-7891-4a31-93ea-c812a0628d45", CONTRIBUTOR_CAPE); // Me (test)
-        register("125b3a71-0988-4407-b6de-43b5662aa504", CONTRIBUTOR_CAPE); // Silkishly
-        register("eed6fdab-469e-46cd-8f86-7efe60b1b691", CONTRIBUTOR_CAPE); // Soumeh
-        register("a6a566d3-6038-4b7f-99d4-74a4532a2776", CONTRIBUTOR_CAPE); // AJ
-        register("b582223b-ff29-4277-ab55-0d3e9586163c", CONTRIBUTOR_CAPE); // Sweety
-        register("60d9ff77-ddd5-49fd-9f34-3a3c782fea1f", CONTRIBUTOR_CAPE); // LogNok
-        register("58a69126-8e7f-447f-9290-267eb99a5cb0", CONTRIBUTOR_CAPE); // PastaOnVenus
-        register("1191f56f-4025-467d-be5f-3d09acd29df9", CONTRIBUTOR_CAPE); // unknown.gif
-
-        // Suggester:
-        // register("d5ce569a-7891-4a31-93ea-c812a0628d45", SUGGESTER_CAPE); // Me (test)
+        // Contributors/Suggesters:
+        register("125b3a71-0988-4407-b6de-43b5662aa504", SUGGESTER_CAPE); // Silkishly
+        register("eed6fdab-469e-46cd-8f86-7efe60b1b691", SUGGESTER_CAPE); // Soumeh
+        register("a6a566d3-6038-4b7f-99d4-74a4532a2776", SUGGESTER_CAPE); // AJ
+        register("b582223b-ff29-4277-ab55-0d3e9586163c", SUGGESTER_CAPE); // Sweety
+        register("60d9ff77-ddd5-49fd-9f34-3a3c782fea1f", SUGGESTER_CAPE); // LogNok
+        register("58a69126-8e7f-447f-9290-267eb99a5cb0", SUGGESTER_CAPE); // PastaOnVenus
+        register("1191f56f-4025-467d-be5f-3d09acd29df9", SUGGESTER_CAPE); // unknown.gif
         register("7688c431-17f0-47ac-80c7-699fd9164838", SUGGESTER_CAPE); // Tanner
         register("1117b8f0-e934-4959-8e95-517a672b4c2e", SUGGESTER_CAPE); // Unnamed_Player72
         register("8b497198-9b70-4d64-acbc-2a8ee59ea48b", SUGGESTER_CAPE); // ApenaZ

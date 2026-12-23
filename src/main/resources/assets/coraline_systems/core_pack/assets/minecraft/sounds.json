@@ -63,14 +63,6 @@
     ],
     "subtitle": "subtitles.entity.blaze.shoot"
   },
-  "entity.blaze.burn": {
-    "replace": true,
-    "sounds": [
-      "coraline_systems:entity/blaze/blaze_song1",
-      "coraline_systems:entity/blaze/blaze_song2"
-    ],
-    "subtitle": "subtitles.coraline_systems.blaze_song"
-  },
   "block.deepslate_bricks.break": {
     "replace": true,
     "sounds": [
@@ -626,7 +618,13 @@
         "weight": 10
       },
       {
-        "name": "gamma:music/skylands/love",
+        "name": "gamma:music/skylands/love1",
+        "stream": true,
+        "volume": 1.0,
+        "weight": 10
+      },
+      {
+        "name": "gamma:music/skylands/love2",
         "stream": true,
         "volume": 1.0,
         "weight": 10

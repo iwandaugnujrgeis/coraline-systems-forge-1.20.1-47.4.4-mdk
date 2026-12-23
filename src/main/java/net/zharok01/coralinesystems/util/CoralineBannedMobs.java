@@ -143,6 +143,8 @@ public final class CoralineBannedMobs {
             "minecraft:wandering_trader",
             "minecraft:warden",
             "minecraft:witch",
+            "minecraft:wither",
+            "minecraft:wither_skeleton",
             "minecraft:zoglin",
             "minecraft:zombie_villager",
             "minecraft:zombified_piglin",

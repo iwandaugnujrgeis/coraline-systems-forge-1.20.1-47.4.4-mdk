@@ -5,6 +5,9 @@ import com.github.alexthe666.alexsmobs.entity.ai.AnimalAIRideParent;
 import com.github.alexthe666.alexsmobs.entity.ai.GorillaAIFollowCaravan;
 import com.github.alexthe666.alexsmobs.entity.ai.GorillaAIForageLeaves;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
@@ -33,6 +36,10 @@ import java.util.Set;
 @Mixin(value = EntityGorilla.class, remap = false)
 public abstract class EntityGorillaMixin extends TamableAnimal implements GorillaPickupAccess {
 
+    @Unique
+    private static final EntityDataAccessor<Boolean> coraline$PICKING_UP =
+            SynchedEntityData.defineId(EntityGorillaMixin.class, EntityDataSerializers.BOOLEAN);
+
     @Shadow
     private boolean hasSilverbackAttributes;
 
@@ -57,7 +64,7 @@ public abstract class EntityGorillaMixin extends TamableAnimal implements Gorill
 
     @Inject(method = "m_8097_()V", at = @At("TAIL"))
     private void coraline$definePickupData(CallbackInfo ci) {
-        this.entityData.define(GorillaPickupAccess.PICKING_UP, false);
+        this.entityData.define(coraline$PICKING_UP, false);
     }
 
     @Inject(method = "m_8119_()V", at = @At("TAIL"))
@@ -86,12 +93,12 @@ public abstract class EntityGorillaMixin extends TamableAnimal implements Gorill
 
     @Override
     public boolean coraline$isPickingUp() {
-        return this.entityData.get(GorillaPickupAccess.PICKING_UP);
+        return this.entityData.get(coraline$PICKING_UP);
     }
 
     @Override
     public void coraline$setPickingUp(boolean pickingUp) {
-        this.entityData.set(GorillaPickupAccess.PICKING_UP, pickingUp);
+        this.entityData.set(coraline$PICKING_UP, pickingUp);
     }
 
     @Override

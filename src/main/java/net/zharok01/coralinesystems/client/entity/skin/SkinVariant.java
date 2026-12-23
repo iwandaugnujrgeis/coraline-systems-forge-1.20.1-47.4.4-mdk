@@ -17,21 +17,9 @@ public enum SkinVariant {
             false
     ),
 
-    GREEN_STEVE(new ResourceLocation(CoralineSystems.MOD_ID, "textures/skin/green_steve.png"),
+    DIANE(new ResourceLocation(CoralineSystems.MOD_ID, "textures/skin/diane.png"),
             "default",
-            "skin.coraline_systems.green_steve",
-            false
-    ),
-
-    RIDER(new ResourceLocation(CoralineSystems.MOD_ID, "textures/skin/rider.png"),
-            "default",
-            "skin.coraline_systems.rider",
-            false
-    ),
-
-    ALYSSA(new ResourceLocation(CoralineSystems.MOD_ID, "textures/skin/alyssa.png"),
-            "default",
-            "skin.coraline_systems.alyssa",
+            "skin.coraline_systems.diane",
             false
     );
 
